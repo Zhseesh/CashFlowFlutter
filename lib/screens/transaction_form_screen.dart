@@ -49,7 +49,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   /// Cek apakah form memiliki perubahan yang belum disimpan
   bool _hasUnsavedChanges() {
-    if (!(_isEditing ?? false)) {
+    // _isEditing pasti defined karena ada getter di class
+    if (!_isEditing) {
       // Untuk transaksi baru: jika user mengetik sesuatu, itu dianggap perubahan
       final titleChanged = _titleCtrl.text.trim().isNotEmpty;
       final amountChanged = _amountCtrl.text.isNotEmpty;
@@ -57,6 +58,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     }
 
     // Untuk edit transaksi: bandingkan dengan data awal
+    // _isEditing memastikan widget.editing tidak null
     final e = widget.editing!;
     final titleChanged = _titleCtrl.text.trim() != e.title;
     final amountCtrlFormatted = NumberFormat.decimalPattern('en_US').format(e.amount);
@@ -75,7 +77,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   /// Handler ketika user menekan tombol back/arrow back
   Future<bool> _onBackPressed() async {
     // Jika edit transaksi dan tidak ada perubahan, tutup langsung
-    if (_isEditing! && !_hasUnsavedChanges()) {
+    if (_isEditing && !_hasUnsavedChanges()) {
       Navigator.pop(context);
       return false;
     }
@@ -91,13 +93,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           NeoDialogTitle(
-            _isEditing! && _hasUnsavedChanges()
+            _isEditing && _hasUnsavedChanges()
                 ? l10n.translate('edit_transaction')
                 : l10n.translate('new_transaction'),
           ),
           const SizedBox(height: 16),
           Text(
-            _isEditing! && _hasUnsavedChanges()
+            _isEditing && _hasUnsavedChanges()
                 ? l10n.translate('unsaved_changes_warning')
                 : l10n.translate('discard_transaction_warning'),
             style: NeoText.body(13, color: Neo.ink(context)),

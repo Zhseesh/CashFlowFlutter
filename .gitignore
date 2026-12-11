@@ -63,3 +63,5 @@ app.*.map.json
 # Env / Secrets
 .env
 *.env
+
+build/

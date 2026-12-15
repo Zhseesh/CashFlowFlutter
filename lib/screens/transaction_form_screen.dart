@@ -74,15 +74,21 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         typeChanged || dateChanged || attachmentsChanged;
   }
 
+  // Simpan status untuk mencegah loop saat dialog ditutup
+  bool _dialogIsShowing = false;
+
   /// Handler ketika user menekan tombol back/arrow back
-  Future<bool> _onBackPressed() async {
+  Future<void> _handleBackPressed() async {
+    if (_saving || _dialogIsShowing) return;
+
     // Jika edit transaksi dan tidak ada perubahan, tutup langsung
     if (_isEditing && !_hasUnsavedChanges()) {
       Navigator.pop(context);
-      return false;
+      return;
     }
 
-    // Dapatkan lokalisasi
+    _dialogIsShowing = true;
+    // Dapatkan lokalisasi sebelum async gap
     final l10n = AppLocalizations.of(context)!;
 
     // Tampilkan dialog konfirmasi 3 opsi
@@ -109,27 +115,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             children: [
               NeoButton(
                 label: l10n.translate('save'),
-                onPressed: () async {
-                  // Simpan terlebih dahulu, lalu tutup
-                  if (_formKey.currentState!.validate() && _category != null) {
-                    await _save();
-                  }
-                  Navigator.pop(context); // Tutup dialog
-                },
+                onPressed: () => Navigator.pop(context, 'save'),
                 variant: NeoButtonVariant.primary,
               ),
               NeoButton(
                 label: l10n.translate('close_without_saving'),
-                onPressed: () {
-                  Navigator.pop(context); // Hanya tutup dialog
-                },
+                onPressed: () => Navigator.pop(context, 'close'),
                 variant: NeoButtonVariant.secondary,
               ),
               NeoButton(
                 label: l10n.translate('cancel'),
-                onPressed: () {
-                  Navigator.pop(context, false); // Kembali false = prevent back
-                },
+                onPressed: () => Navigator.pop(context, null),
                 variant: NeoButtonVariant.danger,
               ),
             ],
@@ -138,14 +134,19 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       ),
     );
 
+    _dialogIsShowing = false;
+    if (!mounted) return;
+
     // Handle result dari dialog
     if (result == 'save') {
       if (_formKey.currentState!.validate() && _category != null) {
         await _save();
       }
-      return false; // Kita sudah handle pop, mencegah double pop
+      // _save() sudah handle pop screen, jangan pop lagi di sini
+    } else if (result == 'close') {
+      Navigator.pop(context); // Tutup layar tanpa menyimpan
     }
-    return result != null; // true = izinkan back, false = mencegah back
+    // null / cancel: biarkan layar tetap terbuka
   }
 
   @override
@@ -589,13 +590,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final ink = Neo.ink(context);
     final l10n = AppLocalizations.of(context)!;
 
-    return WillPopScope(
-      onWillPop: _onBackPressed,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop || _dialogIsShowing) return;
+        _handleBackPressed();
+      },
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
             icon: Icon(LucideIcons.arrowLeft, color: ink),
-            onPressed: () => _onBackPressed(),
+            onPressed: _handleBackPressed,
           ),
           title: Text(
             _isEditing

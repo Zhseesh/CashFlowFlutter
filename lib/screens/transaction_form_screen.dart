@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -40,6 +41,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   DateTime _date = DateTime.now();
   List<Category> _categories = [];
   bool _saving = false;
+
+  // Saran judul dari transaksi yang pernah dibuat
+  Timer? _titleDebounce;
+  List<String> _titleSuggestions = [];
+  bool _showTitleSuggestions = false;
 
   List<String> _existingAttachments = [];
   final List<String> _newTempAttachments = [];
@@ -166,10 +172,59 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   @override
   void dispose() {
+    _titleDebounce?.cancel();
     _titleCtrl.dispose();
     _amountCtrl.dispose();
     _noteCtrl.dispose();
     super.dispose();
+  }
+
+  int? get _walletIdForSuggestions =>
+      _isEditing ? widget.editing!.walletId : AppState.activeWalletId;
+
+  void _onTitleChanged(String value) {
+    final query = value.trim();
+    _titleDebounce?.cancel();
+    if (query.isEmpty) {
+      setState(() {
+        _titleSuggestions = [];
+        _showTitleSuggestions = false;
+      });
+      return;
+    }
+
+    _titleDebounce = Timer(const Duration(milliseconds: 300), () async {
+      final walletId = _walletIdForSuggestions;
+      if (walletId == null) return;
+      try {
+        final list = await _repo.getUsedTitles(walletId: walletId, query: query);
+        if (!mounted) return;
+        final current = _titleCtrl.text.trim().toLowerCase();
+        final filtered = list
+            .where((t) => t.trim().toLowerCase() != current)
+            .toList();
+        setState(() {
+          _titleSuggestions = filtered;
+          _showTitleSuggestions = filtered.isNotEmpty;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _titleSuggestions = [];
+          _showTitleSuggestions = false;
+        });
+      }
+    });
+  }
+
+  void _pickTitle(String title) {
+    _titleDebounce?.cancel();
+    _titleCtrl.text = title;
+    _titleCtrl.selection = TextSelection.collapsed(offset: title.length);
+    setState(() {
+      _titleSuggestions = [];
+      _showTitleSuggestions = false;
+    });
   }
 
   Future<void> _loadCategories() async {
@@ -240,7 +295,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate() || _category == null) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _showTitleSuggestions = false;
+      _titleSuggestions = [];
+    });
     try {
       for (final oldFile in _deletedAttachments) {
         await AttachmentService.delete(oldFile);
@@ -625,14 +684,48 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               _buildTypeToggle(),
               const SizedBox(height: 24),
 
-              NeoInput(
-                controller: _titleCtrl,
-                label: l10n.translate('title'),
-                hint: l10n.translate('title_hint'),
-                prefixIcon: LucideIcons.type,
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
+                NeoInput(
+                  controller: _titleCtrl,
+                  label: l10n.translate('title'),
+                  hint: l10n.translate('title_hint'),
+                  prefixIcon: LucideIcons.type,
+                  onChanged: _onTitleChanged,
+                  onTapOutside: () => setState(() {
+                    _titleSuggestions = [];
+                    _showTitleSuggestions = false;
+                  }),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                ),
+              if (_showTitleSuggestions && _titleSuggestions.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(top: 6),
+                  decoration: BoxDecoration(
+                    color: Neo.paper(context),
+                    border: NeoBorders.reg(ink),
+                    borderRadius: BorderRadius.circular(NeoRadius.reg),
+                    boxShadow: NeoShadows.md(ink),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: _titleSuggestions
+                        .map(
+                          (t) => ListTile(
+                            dense: true,
+                            visualDensity: VisualDensity.compact,
+                            title: Text(
+                              t,
+                              style: NeoText.body(14, color: ink),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            onTap: () => _pickTitle(t),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
               const SizedBox(height: 16),
 
               NeoInput(

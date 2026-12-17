@@ -35,6 +35,13 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
+    // Keyboard detection without causing nested-Scaffold double inset (~120px
+    // white gap between content and keyboard). MainShell keeps
+    // resizeToAvoidBottomInset: false; removeViewInsets only affects the body
+    // so keyboard detection stays accurate.
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final fabVisible = _fabVisible && !keyboardVisible;
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: NotificationListener<ScrollNotification>(
@@ -46,21 +53,25 @@ class _MainShellState extends State<MainShell> {
           }
           return false;
         },
-        child: IndexedStack(index: _index, children: _screens),
+        child: MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: IndexedStack(index: _index, children: _screens),
+        ),
       ),
 
       // FAB Neo — hanya di tab Dashboard (index 0), duduk di atas navbar
       // Sembunyi saat scroll, muncul saat berhenti, dan tidak ikut naik saat keyboard muncul.
       floatingActionButton: _index == 0
           ? IgnorePointer(
-              ignoring: !_fabVisible,
+              ignoring: !fabVisible,
               child: AnimatedSlide(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOut,
-                offset: _fabVisible ? Offset.zero : const Offset(0, 1.6),
+                offset: fabVisible ? Offset.zero : const Offset(0, 1.6),
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 180),
-                  opacity: _fabVisible ? 1 : 0,
+                  opacity: fabVisible ? 1 : 0,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: NeoFab(

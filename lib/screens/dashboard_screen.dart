@@ -8,6 +8,7 @@ import '../utils/app_events.dart';
 import '../utils/app_state.dart';
 import '../utils/formatters.dart';
 import '../widgets/balance_card.dart';
+import '../widgets/neo_button.dart';
 import '../widgets/neo_chip.dart';
 import '../widgets/neo_input.dart';
 import '../widgets/neo_skeleton.dart';
@@ -125,10 +126,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
+        bottom: false,
         child: RefreshIndicator(
           onRefresh: _load,
-          color: NeoColors.yellow,
+          color: NeoColors.primary,
           backgroundColor: ink,
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -157,7 +160,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   NeoFab(
                     icon: LucideIcons.settings,
-                    color: NeoColors.cyan,
+                    color: NeoColors.tertiary,
                     size: 44,
                     radius: 12,
                     onTap: _openSettings,
@@ -205,16 +208,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             _load();
                           },
                         ),
-                      GestureDetector(
-                        onTap: () {
+                      NeoButton(
+                        label: l10n.translate('reset'),
+                        variant: NeoButtonVariant.ghost,
+                        compact: true,
+                        onPressed: () {
                           _searchCtrl.clear();
                           setState(() => _dateRange = null);
                           _load();
                         },
-                        child: Text(
-                          l10n.translate('reset').toUpperCase(),
-                          style: NeoText.label(11, color: ink),
-                        ),
                       ),
                     ],
                   ),
@@ -234,13 +236,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: NeoColors.purple,
+                        color: NeoColors.neutral,
                         borderRadius: BorderRadius.circular(6),
                         border: NeoBorders.thin(ink),
                       ),
                       child: Text(
                         '${_transactions.length}',
-                        style: NeoText.label(10, color: NeoColors.inkLight),
+                        style: NeoText.label(10, color: ThemeData.estimateBrightnessForColor(NeoColors.neutral) == Brightness.dark ? Colors.white : NeoColors.inkLight),
                       ),
                     ),
                 ],
@@ -265,7 +267,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         width: 64,
                         height: 64,
                         decoration: BoxDecoration(
-                          color: NeoColors.cyan,
+                          color: NeoColors.tertiary,
                           borderRadius: BorderRadius.circular(16),
                           border: NeoBorders.reg(ink),
                         ),
@@ -297,7 +299,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onTap: _openEditScreen,
                     )),
 
-              const SizedBox(height: 120),
             ],
           ),
         ),

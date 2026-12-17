@@ -140,6 +140,32 @@ class CashFlowRepository {
     await db.delete('transactions', where: 'id = ?', whereArgs: [id]);
   }
 
+  Future<List<String>> getUsedTitles({
+    required int walletId,
+    String? query,
+    int limit = 10,
+  }) async {
+    final db = await _helper.db;
+    final where = <String>['wallet_id = ?', "title IS NOT NULL", "TRIM(title) != ''"];
+    final args = <Object?>[walletId];
+
+    if (query != null && query.trim().isNotEmpty) {
+      where.add('LOWER(title) LIKE ?');
+      args.add('%${query.trim().toLowerCase()}%');
+    }
+
+    args.add(limit);
+    final rows = await db.rawQuery('''
+      SELECT title
+      FROM transactions
+      WHERE ${where.join(' AND ')}
+      GROUP BY title
+      ORDER BY MAX(date_millis) DESC, MAX(id) DESC
+      LIMIT ?
+    ''', args);
+    return rows.map((r) => r['title'] as String).toList();
+  }
+
   // ── SETTINGS / SALDO ────────────────────────────────────
   Future<double> getSaldoAwal(int walletId) async {
     final db = await _helper.db;

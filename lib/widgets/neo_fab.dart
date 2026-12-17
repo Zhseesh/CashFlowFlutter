@@ -31,13 +31,18 @@ class _NeoFabState extends State<NeoFab> {
   @override
   Widget build(BuildContext context) {
     final ink = Neo.ink(context);
-    final bg = widget.color ?? NeoColors.pink;
+    final bg = widget.color ?? NeoColors.secondary;
     
     // Penyesuaian otomatis berdasarkan ukuran
     final isSmall = widget.size < 50;
-    final border = isSmall ? NeoBorders.reg(ink) : NeoBorders.thick(ink);
-    final shadow = isSmall ? NeoShadows.sm(ink) : NeoShadows.md(ink);
+    final border = isSmall ? NeoBorders.reg(ink) : NeoBorders.xl(ink);
+    // Hard offset shadow (blur 0) menciptakan efek 3D yang tegas,
+    // konsisten dengan tombol settings (NeoShadows.sm offset 5,5)
+    final shadow = isSmall ? NeoShadows.sm(ink) : NeoShadows.lg(ink);
     final iconSize = widget.expanded ? widget.size * 0.43 : widget.size * 0.45;
+    final fgColor = ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
+        ? Colors.white
+        : NeoColors.inkLight;
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
@@ -52,7 +57,8 @@ class _NeoFabState extends State<NeoFab> {
             : EdgeInsets.zero,
         width: widget.expanded ? null : widget.size,
         transform: _pressed
-            ? Matrix4.translationValues(isSmall ? 4 : 6, isSmall ? 4 : 6, 0)
+            ? Matrix4.translationValues(
+                isSmall ? 5 : 8, isSmall ? 5 : 8, 0)
             : Matrix4.identity(),
         decoration: BoxDecoration(
           color: bg,
@@ -64,11 +70,11 @@ class _NeoFabState extends State<NeoFab> {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(widget.icon, size: iconSize, color: NeoColors.inkLight),
+            Icon(widget.icon, size: iconSize, color: fgColor),
             if (widget.expanded && widget.label != null) ...[
               const SizedBox(width: 8),
               Text(widget.label!.toUpperCase(),
-                  style: NeoText.label(12, color: NeoColors.inkLight)),
+                  style: NeoText.label(12, color: fgColor)),
             ],
           ],
         ),

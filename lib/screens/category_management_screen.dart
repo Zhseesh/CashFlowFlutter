@@ -140,7 +140,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen>
 
   Widget _buildList(List<Category> categories, String type) {
     final ink = Neo.ink(context);
-    final color = type == 'INCOME' ? NeoColors.lime : NeoColors.pink;
+    final color = type == 'INCOME' ? NeoColors.accent : NeoColors.secondary;
 
     if (categories.isEmpty) {
       return Center(
@@ -178,7 +178,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen>
                       ? LucideIcons.arrowDownLeft
                       : LucideIcons.arrowUpRight,
                   size: 18,
-                  color: NeoColors.inkLight,
+                  color: type == 'INCOME' ? NeoColors.inkLight : Colors.white,
                 ),
               ),
               const SizedBox(width: 12),
@@ -194,7 +194,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen>
               ),
               IconButton(
                 icon: const Icon(LucideIcons.trash2,
-                    size: 18, color: NeoColors.red),
+                    size: 18, color: NeoColors.neutral),
                 onPressed: () => _deleteCategory(c),
               ),
             ],
@@ -230,7 +230,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen>
             child: TabBar(
               controller: _tabController,
               indicator: BoxDecoration(
-                color: NeoColors.yellow,
+                color: NeoColors.primary,
                 borderRadius: BorderRadius.circular(10),
                 border: NeoBorders.thin(ink),
               ),
@@ -259,7 +259,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen>
             ),
       floatingActionButton: NeoFab(
         icon: LucideIcons.plus,
-        color: NeoColors.yellow,
+        color: NeoColors.primary,
         onTap: () {
           final type = _tabController.index == 0 ? 'INCOME' : 'EXPENSE';
           _showFormDialog(type: type);

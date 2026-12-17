@@ -77,7 +77,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          NeoDialogTitle('${l10n.translate('budget')} — ${c.name}'),
+          NeoDialogTitle("${l10n.translate('budget')} : ${c.name}"),
           NeoInput(
             controller: ctrl,
             label: 'Batas Maksimal (IDR)',
@@ -164,7 +164,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                       color: Neo.paper(context),
                       borderRadius: BorderRadius.circular(NeoRadius.lg),
                       border: isOver
-                          ? Border.all(color: NeoColors.red, width: 3)
+                          ? Border.all(color: NeoColors.neutral, width: 3)
                           : NeoBorders.reg(ink),
                       boxShadow: NeoShadows.sm(ink),
                     ),
@@ -195,8 +195,8 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                 formatCurrency(spent),
                                 style: NeoText.label(12,
                                     color: isOver
-                                        ? NeoColors.red
-                                        : NeoColors.green),
+                                        ? NeoColors.neutral
+                                        : NeoColors.accent),
                               ),
                               Text('dari ${formatCurrency(limit)}',
                                   style: NeoText.label(10,
@@ -217,8 +217,8 @@ class _BudgetScreenState extends State<BudgetScreen> {
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: isOver
-                                      ? NeoColors.red
-                                      : NeoColors.lime,
+                                      ? NeoColors.neutral
+                                      : NeoColors.accent,
                                   borderRadius: BorderRadius.circular(2),
                                 ),
                               ),
@@ -231,7 +231,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                 'Melebihi anggaran sebesar ${formatCurrency(spent - limit)}!',
                                 style: NeoText.body(11,
                                     weight: FontWeight.w700,
-                                    color: NeoColors.red),
+                                    color: NeoColors.neutral),
                               ),
                             ),
                         ],

@@ -16,6 +16,7 @@ class NeoInput extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final TextStyle? textStyle;
   final bool isSearch; // <- PARAMETER BARU
+  final VoidCallback? onTapOutside;
 
   const NeoInput({
     super.key,
@@ -32,6 +33,7 @@ class NeoInput extends StatelessWidget {
     this.inputFormatters,
     this.textStyle,
     this.isSearch = false,
+    this.onTapOutside,
   });
 
   @override
@@ -51,6 +53,7 @@ class NeoInput extends StatelessWidget {
           keyboardType: keyboardType,
           onChanged: onChanged,
           onSubmitted: (v) {},
+          onTapOutside: onTapOutside == null ? null : (_) => onTapOutside!(),
           style: NeoText.body(14, weight: FontWeight.w600, color: ink),
           decoration: InputDecoration(
             hintText: hint,
@@ -83,6 +86,7 @@ class NeoInput extends StatelessWidget {
           obscureText: obscureText,
           onChanged: onChanged,
           validator: validator,
+          onTapOutside: onTapOutside == null ? null : (_) => onTapOutside!(),
           inputFormatters: inputFormatters,
           style: textStyle ?? NeoText.body(14, weight: FontWeight.w600, color: ink),
           decoration: InputDecoration(
@@ -99,17 +103,17 @@ class NeoInput extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(NeoRadius.reg),
-              borderSide: const BorderSide(color: NeoColors.yellow, width: 3),
+              borderSide: const BorderSide(color: NeoColors.primary, width: 4),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(NeoRadius.reg),
-              borderSide: const BorderSide(color: NeoColors.red, width: 3),
+              borderSide: const BorderSide(color: NeoColors.neutral, width: 3),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(NeoRadius.reg),
-              borderSide: const BorderSide(color: NeoColors.red, width: 3),
+              borderSide: const BorderSide(color: NeoColors.neutral, width: 4),
             ),
-            errorStyle: NeoText.body(11, color: NeoColors.red),
+            errorStyle: NeoText.body(11, color: NeoColors.neutral),
           ),
         ),
       ],

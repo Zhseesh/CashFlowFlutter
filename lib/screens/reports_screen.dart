@@ -257,7 +257,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
               NeoButton(
                 label: l10n.translate('append'),
-                variant: NeoButtonVariant.ghost,
+                variant: NeoButtonVariant.secondary,
                 onPressed: () => Navigator.pop(context, 'append'),
               ),
               NeoButton(
@@ -349,7 +349,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         horizontal: 14, vertical: 12),
                     margin: const EdgeInsets.only(bottom: 24),
                     decoration: BoxDecoration(
-                      color: NeoColors.lime,
+                      color: NeoColors.accent,
                       borderRadius: BorderRadius.circular(NeoRadius.reg),
                       border: NeoBorders.reg(ink),
                       boxShadow: NeoShadows.sm(ink),
@@ -399,7 +399,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   children: [
                     _buildFlushItem(
                       icon: LucideIcons.fileText,
-                      iconBg: NeoColors.cyan,
+                      iconBg: NeoColors.tertiary,
                       title: l10n.translate('export_pdf'),
                       subtitle: l10n.translate('export_pdf_sub'),
                       onTap: _exportPdf,
@@ -408,7 +408,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     ),
                     _buildFlushItem(
                       icon: LucideIcons.table,
-                      iconBg: NeoColors.yellow,
+                      iconBg: NeoColors.primary,
                       title: l10n.translate('export_csv'),
                       subtitle: l10n.translate('export_csv_sub'),
                       onTap: _exportCsv,
@@ -440,7 +440,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   children: [
                     _buildFlushItem(
                       icon: LucideIcons.cloudUpload,
-                      iconBg: NeoColors.purple,
+                      iconBg: NeoColors.neutral,
                       title: l10n.translate('backup_json'),
                       subtitle: l10n.translate('backup_json_sub'),
                       onTap: _backupJson,
@@ -449,7 +449,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     ),
                     _buildFlushItem(
                       icon: LucideIcons.rotateCcw,
-                      iconBg: NeoColors.pink,
+                      iconBg: NeoColors.secondary,
                       title: l10n.translate('restore_json'),
                       subtitle: l10n.translate('restore_json_sub'),
                       onTap: _importJson,
@@ -478,7 +478,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     boxShadow: NeoShadows.md(ink),
                   ),
                   child: CircularProgressIndicator(
-                    color: NeoColors.yellow,
+                    color: NeoColors.primary,
                     backgroundColor: ink.withValues(alpha: 0.1),
                   ),
                 ),
@@ -518,7 +518,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 border: NeoBorders.thin(ink),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: 18, color: NeoColors.inkLight),
+              child: Icon(icon, size: 18, color: ThemeData.estimateBrightnessForColor(iconBg) == Brightness.dark ? Colors.white : NeoColors.inkLight),
             ),
             const SizedBox(width: 12),
             Expanded(

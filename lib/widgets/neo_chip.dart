@@ -72,12 +72,12 @@ class NeoBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color ?? NeoColors.lime,
+        color: color ?? NeoColors.accent,
         borderRadius: BorderRadius.circular(6),
         border: NeoBorders.thin(ink),
       ),
       child: Text(label.toUpperCase(),
-          style: NeoText.label(9, color: NeoColors.inkLight)),
+          style: NeoText.label(9, color: ThemeData.estimateBrightnessForColor(color ?? NeoColors.accent) == Brightness.dark ? Colors.white : NeoColors.inkLight)),
     );
   }
 }

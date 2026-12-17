@@ -18,8 +18,8 @@ Future<T?> showNeoDialog<T>({
           decoration: BoxDecoration(
             color: Neo.paper(ctx),
             borderRadius: BorderRadius.circular(NeoRadius.lg),
-            border: NeoBorders.thick(ink),
-            boxShadow: NeoShadows.md(ink),
+            border: NeoBorders.xl(ink),
+            boxShadow: NeoShadows.xl(ink),
           ),
           child: child,
         ),

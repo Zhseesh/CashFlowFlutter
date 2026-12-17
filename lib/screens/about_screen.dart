@@ -153,7 +153,7 @@ class _AboutScreenState extends State<AboutScreen> {
                 width: 100,
                 height: 100,
                 decoration: BoxDecoration(
-                  color: NeoColors.yellow,
+                  color: NeoColors.primary,
                   borderRadius: BorderRadius.circular(24),
                   border: NeoBorders.thick(ink),
                   boxShadow: NeoShadows.md(ink),

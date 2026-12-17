@@ -10,6 +10,7 @@ class NeoButton extends StatefulWidget {
   final NeoButtonVariant variant;
   final bool expanded;
   final bool loading;
+  final bool compact; // ukuran lebih kecil untuk aksi inline (mis. tombol RESET)
 
   const NeoButton({
     super.key,
@@ -19,6 +20,7 @@ class NeoButton extends StatefulWidget {
     this.variant = NeoButtonVariant.primary,
     this.expanded = false,
     this.loading = false,
+    this.compact = false,
   });
 
   @override
@@ -31,22 +33,26 @@ class _NeoButtonState extends State<NeoButton> {
   Color _bg() {
     switch (widget.variant) {
       case NeoButtonVariant.primary:
-        return NeoColors.yellow;
+        return NeoColors.primary;
       case NeoButtonVariant.secondary:
         return Neo.paper(context);
       case NeoButtonVariant.danger:
-        return NeoColors.red;
+        return NeoColors.neutral;
       case NeoButtonVariant.ghost:
         return Colors.transparent;
       case NeoButtonVariant.income:
-        return NeoColors.lime;
+        return NeoColors.accent;
       case NeoButtonVariant.expense:
-        return NeoColors.pink;
+        return NeoColors.secondary;
     }
   }
 
   Color _fg() {
-    if (widget.variant == NeoButtonVariant.danger) return Colors.white;
+    if (widget.variant == NeoButtonVariant.danger ||
+        widget.variant == NeoButtonVariant.expense) {
+      return Colors.white;
+    }
+    if (widget.variant == NeoButtonVariant.secondary) return Neo.ink(context);
     if (widget.variant == NeoButtonVariant.ghost) return Neo.ink(context);
     return NeoColors.inkLight;
   }
@@ -65,8 +71,10 @@ class _NeoButtonState extends State<NeoButton> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
         width: widget.expanded ? double.infinity : null,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        transform: _pressed ? Matrix4.translationValues(4, 4, 0) : Matrix4.identity(),
+        padding: widget.compact
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
+            : const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        transform: _pressed ? Matrix4.translationValues(5, 5, 0) : Matrix4.identity(),
         decoration: BoxDecoration(
           color: disabled ? ink.withValues(alpha: 0.15) : _bg(),
           borderRadius: BorderRadius.circular(NeoRadius.reg),
@@ -86,11 +94,13 @@ class _NeoButtonState extends State<NeoButton> {
                 child: CircularProgressIndicator(strokeWidth: 2, color: _fg()),
               )
             else if (widget.icon != null)
-              Icon(widget.icon, size: 18, color: _fg()),
+              Icon(widget.icon, size: widget.compact ? 15 : 18, color: _fg()),
             if (widget.loading || widget.icon != null) const SizedBox(width: 8),
             Text(
               widget.label.toUpperCase(),
-              style: NeoText.body(13, weight: FontWeight.w700, color: _fg()),
+              style: widget.compact
+                  ? NeoText.label(10, color: _fg())
+                  : NeoText.body(13, weight: FontWeight.w700, color: _fg()),
             ),
           ],
         ),

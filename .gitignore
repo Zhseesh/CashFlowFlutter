@@ -9,6 +9,7 @@
 .history
 .svn/
 .androidpe/
+opencodecf.txt
 migrate_working_dir/
 
 # IntelliJ related
@@ -63,3 +64,5 @@ app.*.map.json
 # Env / Secrets
 .env
 *.env
+
+build/

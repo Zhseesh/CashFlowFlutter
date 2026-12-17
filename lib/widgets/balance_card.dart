@@ -27,9 +27,9 @@ class BalanceCard extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: NeoColors.yellow,
+            color: NeoColors.primary,
             borderRadius: BorderRadius.circular(NeoRadius.lg),
-            border: NeoBorders.thick(ink),
+            border: NeoBorders.xl(ink),
             boxShadow: NeoShadows.md(ink),
           ),
           child: Column(
@@ -82,7 +82,7 @@ class BalanceCard extends StatelessWidget {
                         icon: LucideIcons.arrowDown,
                         label: l10n.translate('income'),
                         value: isHidden ? 'IDR ••••' : formatCurrency(income),
-                        color: NeoColors.lime,
+                        color: NeoColors.accent,
                       ),
                     ),
                     Container(
@@ -96,7 +96,7 @@ class BalanceCard extends StatelessWidget {
                         icon: LucideIcons.arrowUp,
                         label: l10n.translate('expense'),
                         value: isHidden ? 'IDR ••••' : formatCurrency(expense),
-                        color: NeoColors.pink,
+                        color: NeoColors.secondary,
                       ),
                     ),
                   ],
@@ -124,7 +124,7 @@ class BalanceCard extends StatelessWidget {
             border: NeoBorders.thin(NeoColors.inkLight),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, size: 12, color: NeoColors.inkLight),
+          child: Icon(icon, size: 12, color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : NeoColors.inkLight),
         ),
         const SizedBox(width: 8),
         Expanded(

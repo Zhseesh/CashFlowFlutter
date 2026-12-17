@@ -72,6 +72,9 @@ class AppLocalizations {
       // Transaction Form
       'new_transaction': 'Transaksi Baru',
       'edit_transaction': 'Edit Transaksi',
+      'unsaved_changes_warning': 'Anda memiliki perubahan yang belum disimpan. Apa yang ingin Anda lakukan?',
+      'discard_transaction_warning': 'Anda yakin ingin membuang transaksi ini?',
+      'close_without_saving': 'Tutup tanpa menyimpan',
       'title': 'Judul',
       'title_hint': 'Contoh: Gaji bulanan',
       'amount': 'Nominal',
@@ -186,6 +189,9 @@ class AppLocalizations {
       // Transaction Form
       'new_transaction': 'New Transaction',
       'edit_transaction': 'Edit Transaction',
+      'unsaved_changes_warning': 'You have unsaved changes. What do you want to do?',
+      'discard_transaction_warning': 'Are you sure you want to discard this transaction?',
+      'close_without_saving': 'Close without saving',
       'title': 'Title',
       'title_hint': 'e.g., Monthly Salary',
       'amount': 'Amount',

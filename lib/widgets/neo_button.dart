@@ -50,6 +50,7 @@ class _NeoButtonState extends State<NeoButton> {
         widget.variant == NeoButtonVariant.expense) {
       return Colors.white;
     }
+    if (widget.variant == NeoButtonVariant.secondary) return Neo.ink(context);
     if (widget.variant == NeoButtonVariant.ghost) return Neo.ink(context);
     return NeoColors.inkLight;
   }

@@ -77,7 +77,7 @@ class NeoBadge extends StatelessWidget {
         border: NeoBorders.thin(ink),
       ),
       child: Text(label.toUpperCase(),
-          style: NeoText.label(9, color: NeoColors.inkLight)),
+          style: NeoText.label(9, color: ThemeData.estimateBrightnessForColor(color ?? NeoColors.accent) == Brightness.dark ? Colors.white : NeoColors.inkLight)),
     );
   }
 }

@@ -240,7 +240,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       child: Text(
                         '${_transactions.length}',
-                        style: NeoText.label(10, color: NeoColors.inkLight),
+                        style: NeoText.label(10, color: ThemeData.estimateBrightnessForColor(NeoColors.neutral) == Brightness.dark ? Colors.white : NeoColors.inkLight),
                       ),
                     ),
                 ],

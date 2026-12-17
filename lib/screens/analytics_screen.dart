@@ -259,10 +259,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                   value: _month,
                                   isDense: true,
                                   dropdownColor: NeoColors.neutral,
-                                  icon: const Icon(LucideIcons.chevronDown,
-                                      size: 16, color: NeoColors.inkLight),
+                                  icon: Icon(LucideIcons.chevronDown,
+                                      size: 16, color: ThemeData.estimateBrightnessForColor(NeoColors.neutral) == Brightness.dark ? Colors.white : NeoColors.inkLight),
                                   style: NeoText.label(11,
-                                      color: NeoColors.inkLight),
+                                      color: ThemeData.estimateBrightnessForColor(NeoColors.neutral) == Brightness.dark ? Colors.white : NeoColors.inkLight),
                                   items: List.generate(
                                     12,
                                     (i) => DropdownMenuItem(

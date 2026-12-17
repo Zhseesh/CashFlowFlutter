@@ -126,6 +126,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _load,
@@ -297,7 +298,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onTap: _openEditScreen,
                     )),
 
-              const SizedBox(height: 120),
             ],
           ),
         ),

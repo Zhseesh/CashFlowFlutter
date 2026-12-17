@@ -53,10 +53,14 @@ class _MainShellState extends State<MainShell> {
           }
           return false;
         },
-        child: MediaQuery.removeViewInsets(
+        child: MediaQuery.removePadding(
           context: context,
           removeBottom: true,
-          child: IndexedStack(index: _index, children: _screens),
+          child: MediaQuery.removeViewInsets(
+            context: context,
+            removeBottom: true,
+            child: IndexedStack(index: _index, children: _screens),
+          ),
         ),
       ),
 

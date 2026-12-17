@@ -254,7 +254,7 @@ class _WalletManagementScreenState extends State<WalletManagementScreen> {
         icon: LucideIcons.plus,
         label: l10n.translate('wallet'),
         expanded: true,
-        color: NeoColors.lime,
+        color: NeoColors.accent,
         onTap: _addWallet,
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
@@ -278,7 +278,7 @@ class _WalletManagementScreenState extends State<WalletManagementScreen> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: isActive ? NeoColors.lime : NeoColors.cyan,
+                color: isActive ? NeoColors.primary : NeoColors.tertiary,
                 border: NeoBorders.thin(ink),
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -315,7 +315,7 @@ class _WalletManagementScreenState extends State<WalletManagementScreen> {
             if (_wallets.length > 1)
               IconButton(
                 icon: const Icon(LucideIcons.trash2,
-                    size: 18, color: NeoColors.red),
+                    size: 18, color: NeoColors.neutral),
                 onPressed: () => _deleteWallet(w),
               ),
           ],

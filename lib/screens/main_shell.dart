@@ -39,7 +39,7 @@ class _MainShellState extends State<MainShell> {
               padding: const EdgeInsets.only(bottom: 12),
               child: NeoFab(
                 icon: LucideIcons.plus,
-                color: NeoColors.pink,
+                color: NeoColors.secondary,
                 onTap: _openAddScreen,
               ),
             )

@@ -69,11 +69,11 @@ class _NeoNavItemWidget extends StatelessWidget {
         curve: Curves.easeOutCubic,
         padding: EdgeInsets.symmetric(horizontal: active ? 14 : 10, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? NeoColors.yellow : Colors.transparent,
+          color: active ? NeoColors.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(NeoRadius.reg),
           border: active
-              ? NeoBorders.thin(ink)
-              : Border.all(color: Colors.transparent, width: 2),
+              ? NeoBorders.reg(ink)
+              : Border.all(color: Colors.transparent, width: 3),
           boxShadow: active ? NeoShadows.sm(ink) : null,
         ),
         child: Row(

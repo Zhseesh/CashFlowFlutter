@@ -32,7 +32,7 @@ class _NeoCardState extends State<NeoCard> {
   Widget build(BuildContext context) {
     final ink = Neo.ink(context);
     final bg = widget.color ?? Neo.paper(context);
-    final border = widget.thickBorder ? NeoBorders.thick(ink) : NeoBorders.reg(ink);
+    final border = widget.thickBorder ? NeoBorders.xl(ink) : NeoBorders.reg(ink);
 
     return GestureDetector(
       onTapDown: widget.onTap != null ? (_) => setState(() => _pressed = true) : null,
@@ -42,7 +42,7 @@ class _NeoCardState extends State<NeoCard> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
         padding: widget.padding,
-        transform: _pressed ? Matrix4.translationValues(4, 4, 0) : Matrix4.identity(),
+        transform: _pressed ? Matrix4.translationValues(5, 5, 0) : Matrix4.identity(),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(widget.radius),

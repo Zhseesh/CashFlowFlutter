@@ -356,7 +356,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             child: Text(l10n.translate('cancel')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: NeoColors.red),
+            style: FilledButton.styleFrom(backgroundColor: NeoColors.neutral),
             onPressed: () => Navigator.pop(context, true),
             child: Text(l10n.translate('delete')),
           ),
@@ -402,7 +402,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               duration: const Duration(milliseconds: 150),
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
-                color: isIncome ? NeoColors.lime : Neo.paper(context),
+                color: isIncome ? NeoColors.accent : Neo.paper(context),
                 borderRadius: BorderRadius.circular(NeoRadius.reg),
                 border: NeoBorders.reg(ink),
                 boxShadow: isIncome ? NeoShadows.sm(ink) : null,
@@ -436,7 +436,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               duration: const Duration(milliseconds: 150),
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
-                color: !isIncome ? NeoColors.pink : Neo.paper(context),
+                color: !isIncome ? NeoColors.secondary : Neo.paper(context),
                 borderRadius: BorderRadius.circular(NeoRadius.reg),
                 border: NeoBorders.reg(ink),
                 boxShadow: !isIncome ? NeoShadows.sm(ink) : null,
@@ -445,10 +445,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(LucideIcons.arrowUpRight, size: 16,
-                      color: NeoColors.inkLight),
+                      color: !isIncome ? Colors.white : NeoColors.inkLight),
                   const SizedBox(width: 6),
                   Text(l10nExpenseLabel(), style: NeoText.label(11,
-                      color: NeoColors.inkLight)),
+                      color: !isIncome ? Colors.white : NeoColors.inkLight)),
                 ],
               ),
             ),
@@ -486,14 +486,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           padding: const EdgeInsets.only(bottom: 2), // Sedikit adjust
           child: NeoFab(
             icon: LucideIcons.slidersHorizontal,
-            color: NeoColors.yellow,
+            color: NeoColors.primary,
             onTap: _saving
                 ? () {}
                 : () async {
                     await Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoryManagementScreen()));
                     _loadCategories();
                   },
-          ),          
+          ),
         ),
       ],
     );
@@ -549,7 +549,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               ink: ink,
               label: l10n.translate('saved_attachment'),
               subtitle: null,
-              iconBg: NeoColors.lime,
+              iconBg: NeoColors.accent,
               icon: LucideIcons.paperclip,
               onView: () => _viewFile(path),
               onRemove: () => _removeExisting(path),
@@ -559,7 +559,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               ink: ink,
               label: p.basename(path),
               subtitle: l10n.translate('unsaved_attachment'),
-              iconBg: NeoColors.orange,
+              iconBg: NeoColors.primary,
               icon: LucideIcons.cloudUpload,
               onView: () => _viewFile(path, isTemp: true),
               onRemove: () => _removeNewTemp(path),
@@ -671,7 +671,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             if (_isEditing)
               IconButton(
                 tooltip: l10n.translate('delete'),
-                icon: const Icon(LucideIcons.trash2, color: NeoColors.red),
+                icon: const Icon(LucideIcons.trash2, color: NeoColors.neutral),
                 onPressed: _saving ? null : _delete,
               ),
           ],

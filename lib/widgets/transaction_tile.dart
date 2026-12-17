@@ -18,8 +18,7 @@ class TransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isIncome = transaction.isIncome;
     final ink = Neo.ink(context);
-    final iconColor = isIncome ? NeoColors.lime : NeoColors.pink;
-    final amountColor = isIncome ? NeoColors.green : NeoColors.red;
+    final iconColor = isIncome ? NeoColors.accent : NeoColors.secondary;
     final sign = isIncome ? '+' : '-';
     final icon = isIncome ? LucideIcons.arrowDownLeft : LucideIcons.arrowUpRight;
 
@@ -45,7 +44,7 @@ class TransactionTile extends StatelessWidget {
                   border: NeoBorders.thin(ink),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 20, color: NeoColors.inkLight),
+                child: Icon(icon, size: 20, color: isIncome ? NeoColors.inkLight : Colors.white),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -82,7 +81,7 @@ class TransactionTile extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '$sign${formatCurrency(transaction.amount)}',
-                style: NeoText.display(13, color: amountColor),
+                style: NeoText.display(13, color: ink),
               ),
               if (onTap != null) ...[
                 const SizedBox(width: 4),

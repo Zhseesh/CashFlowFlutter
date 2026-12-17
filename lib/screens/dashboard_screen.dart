@@ -128,7 +128,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _load,
-          color: NeoColors.yellow,
+          color: NeoColors.primary,
           backgroundColor: ink,
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -157,7 +157,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   NeoFab(
                     icon: LucideIcons.settings,
-                    color: NeoColors.cyan,
+                    color: NeoColors.tertiary,
                     size: 44,
                     radius: 12,
                     onTap: _openSettings,
@@ -234,7 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: NeoColors.purple,
+                        color: NeoColors.neutral,
                         borderRadius: BorderRadius.circular(6),
                         border: NeoBorders.thin(ink),
                       ),
@@ -265,7 +265,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         width: 64,
                         height: 64,
                         decoration: BoxDecoration(
-                          color: NeoColors.cyan,
+                          color: NeoColors.tertiary,
                           borderRadius: BorderRadius.circular(16),
                           border: NeoBorders.reg(ink),
                         ),

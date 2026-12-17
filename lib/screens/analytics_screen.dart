@@ -91,7 +91,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     padding: const EdgeInsets.all(20),
                     margin: const EdgeInsets.only(bottom: 20),
                     decoration: BoxDecoration(
-                      color: NeoColors.cyan,
+                      color: NeoColors.tertiary,
                       borderRadius: BorderRadius.circular(NeoRadius.lg),
                       border: NeoBorders.thick(ink),
                       boxShadow: NeoShadows.md(ink),
@@ -194,13 +194,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                   barRods: [
                                     BarChartRodData(
                                       toY: d.income,
-                                      color: NeoColors.lime,
+                                      color: NeoColors.accent,
                                       width: 6,
                                       borderRadius: BorderRadius.circular(2),
                                     ),
                                     BarChartRodData(
                                       toY: d.expense,
-                                      color: NeoColors.pink,
+                                      color: NeoColors.secondary,
                                       width: 6,
                                       borderRadius: BorderRadius.circular(2),
                                     ),
@@ -214,10 +214,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            _legend(NeoColors.lime,
+                            _legend(NeoColors.accent,
                                 l10n.translate('income'), ink),
                             const SizedBox(width: 16),
-                            _legend(NeoColors.pink,
+                            _legend(NeoColors.secondary,
                                 l10n.translate('expense'), ink),
                           ],
                         ),
@@ -250,7 +250,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: NeoColors.purple,
+                                color: NeoColors.neutral,
                                 borderRadius: BorderRadius.circular(8),
                                 border: NeoBorders.thin(ink),
                               ),
@@ -258,9 +258,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 child: DropdownButton<int>(
                                   value: _month,
                                   isDense: true,
-                                  dropdownColor: NeoColors.purple,
-                                  icon: Icon(LucideIcons.chevronDown,
-                                      size: 16, color: ink),
+                                  dropdownColor: NeoColors.neutral,
+                                  icon: const Icon(LucideIcons.chevronDown,
+                                      size: 16, color: NeoColors.inkLight),
                                   style: NeoText.label(11,
                                       color: NeoColors.inkLight),
                                   items: List.generate(
@@ -330,7 +330,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                       widthFactor: pct.clamp(0.0, 1.0),
                                       child: Container(
                                         decoration: BoxDecoration(
-                                          color: NeoColors.pink,
+                                          color: NeoColors.secondary,
                                           borderRadius:
                                               BorderRadius.circular(2),
                                         ),

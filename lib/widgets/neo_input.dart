@@ -103,17 +103,17 @@ class NeoInput extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(NeoRadius.reg),
-              borderSide: const BorderSide(color: NeoColors.yellow, width: 3),
+              borderSide: const BorderSide(color: NeoColors.primary, width: 4),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(NeoRadius.reg),
-              borderSide: const BorderSide(color: NeoColors.red, width: 3),
+              borderSide: const BorderSide(color: NeoColors.neutral, width: 3),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(NeoRadius.reg),
-              borderSide: const BorderSide(color: NeoColors.red, width: 3),
+              borderSide: const BorderSide(color: NeoColors.neutral, width: 4),
             ),
-            errorStyle: NeoText.body(11, color: NeoColors.red),
+            errorStyle: NeoText.body(11, color: NeoColors.neutral),
           ),
         ),
       ],

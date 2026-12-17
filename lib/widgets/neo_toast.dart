@@ -101,7 +101,7 @@ class _NeoToastWidgetState extends State<_NeoToastWidget>
                 boxShadow: [
                   BoxShadow(
                     color: paper,
-                    offset: const Offset(4, 4),
+                    offset: const Offset(5, 5),
                     blurRadius: 0,
                   )
                 ],

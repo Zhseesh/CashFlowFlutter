@@ -9,6 +9,7 @@
 .history
 .svn/
 .androidpe/
+opencodecf.txt
 migrate_working_dir/
 
 # IntelliJ related

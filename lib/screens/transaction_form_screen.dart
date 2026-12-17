@@ -345,20 +345,30 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final l10n = AppLocalizations.of(context)!;
     final id = widget.editing?.id;
     if (id == null) return;
-    final ok = await showDialog<bool>(
+    final ok = await showNeoDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: Text(l10n.translate('delete_confirm')),
-        content: Text('"${widget.editing!.title}" ${l10n.translate('delete_msg')}'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.translate('cancel')),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NeoDialogTitle(l10n.translate('delete_confirm')),
+          Text(
+            '"${widget.editing!.title}" ${l10n.translate('delete_msg')}',
+            style: NeoText.body(13, color: Neo.ink(context)),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: NeoColors.neutral),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.translate('delete')),
+          NeoDialogActions(
+            children: [
+              NeoButton(
+                label: l10n.translate('cancel'),
+                variant: NeoButtonVariant.secondary,
+                onPressed: () => Navigator.pop(context, false),
+              ),
+              NeoButton(
+                label: l10n.translate('delete'),
+                variant: NeoButtonVariant.danger,
+                onPressed: () => Navigator.pop(context, true),
+              ),
+            ],
           ),
         ],
       ),
@@ -382,14 +392,19 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   // ── TYPE TOGGLE (Neo) ─────────────────────────────────
   Widget _buildTypeToggle() {
-    final ink = Neo.ink(context);
     final isIncome = _type == 'INCOME';
 
     return Row(
       children: [
         Expanded(
-          child: GestureDetector(
-            onTap: _saving
+          child: NeoButton(
+            label: l10nIncomeLabel(),
+            icon: LucideIcons.arrowDownLeft,
+            expanded: true,
+            variant: isIncome
+                ? NeoButtonVariant.income
+                : NeoButtonVariant.secondary,
+            onPressed: _saving
                 ? null
                 : () {
                     setState(() {
@@ -398,32 +413,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     });
                     _loadCategories();
                   },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: BoxDecoration(
-                color: isIncome ? NeoColors.accent : Neo.paper(context),
-                borderRadius: BorderRadius.circular(NeoRadius.reg),
-                border: NeoBorders.reg(ink),
-                boxShadow: isIncome ? NeoShadows.sm(ink) : null,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(LucideIcons.arrowDownLeft, size: 16,
-                      color: isIncome ? NeoColors.inkLight : ink),
-                  const SizedBox(width: 6),
-                  Text(l10nIncomeLabel(), style: NeoText.label(11,
-                      color: isIncome ? NeoColors.inkLight : ink)),
-                ],
-              ),
-            ),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: GestureDetector(
-            onTap: _saving
+          child: NeoButton(
+            label: l10nExpenseLabel(),
+            icon: LucideIcons.arrowUpRight,
+            expanded: true,
+            variant: !isIncome
+                ? NeoButtonVariant.expense
+                : NeoButtonVariant.secondary,
+            onPressed: _saving
                 ? null
                 : () {
                     setState(() {
@@ -432,26 +433,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     });
                     _loadCategories();
                   },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: BoxDecoration(
-                color: !isIncome ? NeoColors.secondary : Neo.paper(context),
-                borderRadius: BorderRadius.circular(NeoRadius.reg),
-                border: NeoBorders.reg(ink),
-                boxShadow: !isIncome ? NeoShadows.sm(ink) : null,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(LucideIcons.arrowUpRight, size: 16,
-                      color: !isIncome ? Colors.white : ink),
-                  const SizedBox(width: 6),
-                  Text(l10nExpenseLabel(), style: NeoText.label(11,
-                      color: !isIncome ? Colors.white : ink)),
-                ],
-              ),
-            ),
           ),
         ),
       ],

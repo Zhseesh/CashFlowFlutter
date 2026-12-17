@@ -257,7 +257,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
               NeoButton(
                 label: l10n.translate('append'),
-                variant: NeoButtonVariant.ghost,
+                variant: NeoButtonVariant.secondary,
                 onPressed: () => Navigator.pop(context, 'append'),
               ),
               NeoButton(

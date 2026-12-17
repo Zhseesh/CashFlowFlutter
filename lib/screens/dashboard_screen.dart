@@ -8,6 +8,7 @@ import '../utils/app_events.dart';
 import '../utils/app_state.dart';
 import '../utils/formatters.dart';
 import '../widgets/balance_card.dart';
+import '../widgets/neo_button.dart';
 import '../widgets/neo_chip.dart';
 import '../widgets/neo_input.dart';
 import '../widgets/neo_skeleton.dart';
@@ -205,16 +206,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             _load();
                           },
                         ),
-                      GestureDetector(
-                        onTap: () {
+                      NeoButton(
+                        label: l10n.translate('reset'),
+                        variant: NeoButtonVariant.ghost,
+                        compact: true,
+                        onPressed: () {
                           _searchCtrl.clear();
                           setState(() => _dateRange = null);
                           _load();
                         },
-                        child: Text(
-                          l10n.translate('reset').toUpperCase(),
-                          style: NeoText.label(11, color: ink),
-                        ),
                       ),
                     ],
                   ),

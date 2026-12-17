@@ -77,7 +77,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          NeoDialogTitle('${l10n.translate('budget')} — ${c.name}'),
+          NeoDialogTitle("${l10n.translate('budget')} : '${c.name}'"),
           NeoInput(
             controller: ctrl,
             label: 'Batas Maksimal (IDR)',

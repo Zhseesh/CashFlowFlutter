@@ -36,7 +36,9 @@ class _NeoFabState extends State<NeoFab> {
     // Penyesuaian otomatis berdasarkan ukuran
     final isSmall = widget.size < 50;
     final border = isSmall ? NeoBorders.reg(ink) : NeoBorders.xl(ink);
-    final shadow = isSmall ? NeoShadows.sm(ink) : NeoShadows.xl(ink);
+    // Hard offset shadow (blur 0) menciptakan efek 3D yang tegas,
+    // konsisten dengan tombol settings (NeoShadows.sm offset 5,5)
+    final shadow = isSmall ? NeoShadows.sm(ink) : NeoShadows.lg(ink);
     final iconSize = widget.expanded ? widget.size * 0.43 : widget.size * 0.45;
     final fgColor = ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
         ? Colors.white
@@ -55,7 +57,8 @@ class _NeoFabState extends State<NeoFab> {
             : EdgeInsets.zero,
         width: widget.expanded ? null : widget.size,
         transform: _pressed
-            ? Matrix4.translationValues(isSmall ? 5 : 7, isSmall ? 5 : 7, 0)
+            ? Matrix4.translationValues(
+                isSmall ? 5 : 8, isSmall ? 5 : 8, 0)
             : Matrix4.identity(),
         decoration: BoxDecoration(
           color: bg,

@@ -17,6 +17,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  bool _fabVisible = true;
   final _screens = const [DashboardScreen(), AnalyticsScreen(), ReportsScreen()];
 
   void _openAddScreen() {
@@ -26,21 +27,49 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  void _setFabVisible(bool visible) {
+    if (_fabVisible != visible) setState(() => _fabVisible = visible);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
+      resizeToAvoidBottomInset: false,
+      body: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification is ScrollStartNotification) {
+            _setFabVisible(false);
+          } else if (notification is ScrollEndNotification) {
+            _setFabVisible(true);
+          }
+          return false;
+        },
+        child: IndexedStack(index: _index, children: _screens),
+      ),
 
       // FAB Neo — hanya di tab Dashboard (index 0), duduk di atas navbar
+      // Sembunyi saat scroll, muncul saat berhenti, dan tidak ikut naik saat keyboard muncul.
       floatingActionButton: _index == 0
-          ? Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: NeoFab(
-                icon: LucideIcons.plus,
-                color: NeoColors.secondary,
-                onTap: _openAddScreen,
+          ? IgnorePointer(
+              ignoring: !_fabVisible,
+              child: AnimatedSlide(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                offset: _fabVisible ? Offset.zero : const Offset(0, 1.6),
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  opacity: _fabVisible ? 1 : 0,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: NeoFab(
+                      icon: LucideIcons.plus,
+                      color: NeoColors.secondary,
+                      onTap: _openAddScreen,
+                    ),
+                  ),
+                ),
               ),
             )
           : null,
@@ -49,7 +78,10 @@ class _MainShellState extends State<MainShell> {
       // Navbar Neo dengan 3 tab + animasi expanding label
       bottomNavigationBar: NeoNavbar(
         currentIndex: _index,
-        onTap: (i) => setState(() => _index = i),
+        onTap: (i) => setState(() {
+          _index = i;
+          if (i == 0) _fabVisible = true;
+        }),
         items: [
           NeoNavItem(
             icon: LucideIcons.layoutGrid,

@@ -137,6 +137,7 @@ class AppLocalizations {
       'install_prompt': 'Buka penginstal untuk melanjutkan.',
       'install_failed': 'Gagal membuka penginstal.',
       'download_failed': 'Unduhan gagal.',
+      'download_cancelled': 'Unduhan dibatalkan.',
       'no_apk_asset': 'Tidak ada berkas APK yang tersedia.',
     },
     'en': {
@@ -264,6 +265,7 @@ class AppLocalizations {
       'install_prompt': 'Open the installer to continue.',
       'install_failed': 'Failed to open the installer.',
       'download_failed': 'Download failed.',
+      'download_cancelled': 'Download cancelled.',
       'no_apk_asset': 'No APK file available.',
     }
   };

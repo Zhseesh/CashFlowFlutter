@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'dart:io';
 import '../l10n/app_localizations.dart';
 import '../services/self_update_service.dart';
 import '../theme/neo_theme.dart';
@@ -258,7 +259,13 @@ class _AboutScreenState extends State<AboutScreen> {
         },
       );
 
-      if (!mounted || cancelled) return;
+      if (!mounted) return;
+
+      // Jika user membatalkan setelah download selesai, hapus berkas APK
+      if (cancelled) {
+        await File(path).delete();
+        return;
+      }
 
       // Tutup dialog progress
       if (Navigator.of(context, rootNavigator: true).canPop()) {
@@ -275,9 +282,6 @@ class _AboutScreenState extends State<AboutScreen> {
       } else {
         NeoToast.show(context, l10n.translate('install_failed'));
       }
-    } on DownloadCancelledException {
-      if (!mounted) return;
-      // Dialog sudah di-pop oleh tombol Cancel, jangan pop lagi
     } catch (e) {
       if (!mounted) return;
       // Tutup dialog progress jika masih terbuka

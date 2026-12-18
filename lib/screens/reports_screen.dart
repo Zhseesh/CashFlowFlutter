@@ -7,6 +7,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import '../data/cashflow_repository.dart';
 import '../l10n/app_localizations.dart';
+import '../models/budget.dart';
+import '../models/category.dart';
 import '../models/transaction.dart';
 import '../services/attachment_service.dart';
 import '../services/csv_export_service.dart';
@@ -199,11 +201,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final cats = await _repo.getCategories();
     final txs =
         await _repo.getTransactions(walletId: walletId, limit: 100000);
+    final budgets = await _repo.getBudgets(walletId);
+    final saldoAwal = await _repo.getSaldoAwal(walletId);
+    final walletName = AppState.activeWallet.value?.name;
 
     final jsonString = await JsonBackupService.export(
       categories: cats,
       transactions: txs,
-      saldoAwal: 0,
+      saldoAwal: saldoAwal,
+      budgets: budgets,
+      walletName: walletName,
     );
 
     final fileName =
@@ -234,9 +241,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
     if (path == null) return;
 
     final raw = await File(path).readAsString();
-    final parsed = await JsonBackupService.parse(raw);
+    BackupPayload payload;
+    try {
+      payload = await JsonBackupService.parse(raw);
+    } catch (e) {
+      if (!mounted) return;
+      _toast(l10n.translate('parse_failed'));
+      return;
+    }
     if (!mounted) return;
 
+    // Cek schema version
+    final versionMismatch =
+        payload.schemaVersion != JsonBackupService.schemaVersion;
+    final versionWarning = versionMismatch
+        ? l10n.translate('schema_mismatch')
+            .replaceAll('{json}', '${payload.schemaVersion}')
+            .replaceAll('{app}', '${JsonBackupService.schemaVersion}')
+        : '';
+
+    // Dialog konfirmasi
     final mode = await showNeoDialog<String>(
       context: context,
       child: Column(
@@ -245,9 +269,25 @@ class _ReportsScreenState extends State<ReportsScreen> {
         children: [
           NeoDialogTitle(l10n.translate('import_confirm')),
           Text(
-            '${l10n.translate('import_msg')} (${parsed.transactions.length} transaksi)',
+            '${l10n.translate('import_msg')} (${payload.transactions.length} transaksi, ${payload.categories.length} kategori, ${payload.budgets.length} anggaran)',
             style: NeoText.body(13, color: Neo.ink(context)),
           ),
+          if (versionMismatch) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: NeoColors.neutral.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(NeoRadius.sm),
+                border: NeoBorders.thin(Neo.ink(context)),
+              ),
+              child: Text(
+                versionWarning,
+                style: NeoText.label(9, color: NeoColors.neutral),
+              ),
+            ),
+          ],
           NeoDialogActions(
             children: [
               NeoButton(
@@ -273,16 +313,74 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     setState(() => _busy = true);
     try {
+      // Replace mode: hapus transaksi & anggaran wallet aktif
       if (mode == 'replace') {
         final all = await _repo.getTransactions(
             walletId: walletId, limit: 1000000);
         for (final t in all) {
           if (t.id != null) await _repo.deleteTransaction(t.id!);
         }
+        await _repo.deleteBudgetsForWallet(walletId);
       }
 
+      // ── UPSERT KATEGORI: auto-create yang belum ada, remap ID ──
+      final existingCats = await _repo.getCategories();
+      final categoryMap = <int, int?>{}; // oldId → newId (di target)
+      final insertedSet = <String>{}; // "name|type" yang sudah baru di-insert
+
+      for (final cat in payload.categories) {
+        if (cat.id == null) continue;
+
+        final key = '${cat.name}|${cat.type}';
+        if (insertedSet.contains(key)) {
+          continue;
+        }
+
+        // Cari kategori di DB target dengan name + type sama
+        Category? match;
+        for (final c in existingCats) {
+          if (c.name == cat.name && c.type == cat.type) {
+            match = c;
+            break;
+          }
+        }
+
+        if (match != null && match.id != null) {
+          // Sudah ada → map ke ID yang ada, update icon/color jika berbeda
+          categoryMap[cat.id!] = match.id;
+          if (match.iconName != cat.iconName ||
+              match.colorHex != cat.colorHex) {
+            await _repo.updateCategory(Category(
+              id: match.id,
+              name: match.name,
+              type: match.type,
+              iconName: cat.iconName,
+              colorHex: cat.colorHex,
+            ));
+          }
+        } else {
+          // Belum ada → insert baru, dapat ID baru
+          final newId = await _repo.insertCategory(Category(
+            name: cat.name,
+            type: cat.type,
+            iconName: cat.iconName,
+            colorHex: cat.colorHex,
+          ));
+          categoryMap[cat.id!] = newId;
+          insertedSet.add(key);
+          existingCats.add(Category(
+            id: newId,
+            name: cat.name,
+            type: cat.type,
+            iconName: cat.iconName,
+            colorHex: cat.colorHex,
+          ));
+        }
+      }
+
+      // ── IMPORT TRANSACTIONS dengan remap category_id ──
       final finalTxs = <TransactionRecord>[];
-      for (final pt in parsed.transactions) {
+      for (final pt in payload.transactions) {
         final newFilenames = <String>[];
 
         for (final b64Data in pt.attachmentBases64) {
@@ -294,13 +392,31 @@ class _ReportsScreenState extends State<ReportsScreen> {
           }
         }
 
+        // Remap category_id: old ID → new ID di target
+        int? remappedCatId;
+        if (pt.transaction.categoryId != null) {
+          remappedCatId = categoryMap[pt.transaction.categoryId];
+        }
+        // Fallback: jika ID lama tidak ditemukan di mapping, cari kategori di target berdasarkan nama+tipe
+        if (remappedCatId == null) {
+          final fallback = existingCats.firstWhere(
+            (c) =>
+                c.name == pt.transaction.categoryName &&
+                c.type == (pt.transaction.type == 'INCOME' ? 'INCOME' : 'EXPENSE'),
+            orElse: () => const Category(id: -1, name: '', type: '', iconName: '', colorHex: ''),
+          );
+          if (fallback.id != -1 && fallback.id != null) {
+            remappedCatId = fallback.id;
+          }
+        }
+
         final updatedTx = TransactionRecord(
           id: null,
           walletId: walletId,
           title: pt.transaction.title,
           amount: pt.transaction.amount,
           type: pt.transaction.type == 'INCOME' ? 'INCOME' : 'EXPENSE',
-          categoryId: pt.transaction.categoryId,
+          categoryId: remappedCatId,
           categoryName: pt.transaction.categoryName,
           dateMillis: pt.transaction.dateMillis,
           note: pt.transaction.note,
@@ -310,10 +426,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
       }
 
       await _repo.restoreTransactions(finalTxs, walletId: walletId);
-      await _repo.setSaldoAwal(walletId, parsed.saldoAwal);
+      await _repo.setSaldoAwal(walletId, payload.saldoAwal);
+
+      // ── IMPORT BUDGETS (wallet_id + category_name, aman dari ID) ──
+      for (final b in payload.budgets) {
+        await _repo.setBudget(Budget(
+          walletId: walletId,
+          categoryName: b.categoryName,
+          limitAmount: b.limitAmount,
+        ));
+      }
 
       AppEvents.notify();
-      _toast('${l10n.translate('import_success')}: ${parsed.transactions.length}');
+      _toast('${l10n.translate('import_success')}: ${payload.transactions.length}');
     } catch (e) {
       _toast('Gagal impor: $e');
     } finally {

@@ -139,6 +139,8 @@ class AppLocalizations {
       'download_failed': 'Unduhan gagal.',
       'download_cancelled': 'Unduhan dibatalkan.',
       'no_apk_asset': 'Tidak ada berkas APK yang tersedia.',
+      'parse_failed': 'Gagal mem-parsi file cadangan.',
+      'schema_mismatch': 'Format cadangan tidak sesuai (cadangan v{json}, aplikasi v{app}).',
     },
     'en': {
       // Nav
@@ -267,6 +269,8 @@ class AppLocalizations {
       'download_failed': 'Download failed.',
       'download_cancelled': 'Download cancelled.',
       'no_apk_asset': 'No APK file available.',
+      'parse_failed': 'Failed to parse backup file.',
+      'schema_mismatch': 'Backup format does not match app version (backup v{json}, app v{app}).',
     }
   };
 

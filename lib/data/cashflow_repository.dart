@@ -56,6 +56,11 @@ class CashFlowRepository {
     await db.delete('budgets', where: 'id = ?', whereArgs: [id]);
   }
 
+  Future<void> deleteBudgetsForWallet(int walletId) async {
+    final db = await _helper.db;
+    await db.delete('budgets', where: 'wallet_id = ?', whereArgs: [walletId]);
+  }
+
   Future<double> getSpentForCategory({
     required int walletId,
     required String categoryName,

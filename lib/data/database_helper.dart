@@ -6,7 +6,7 @@ class DatabaseHelper {
   DatabaseHelper._();
   static final DatabaseHelper instance = DatabaseHelper._();
   static const _dbName = 'cashflow.db';
-  static const _dbVersion = 5; 
+  static const _dbVersion = 6; 
   Database? _db;
 
   Future<Database> get db async {
@@ -34,7 +34,9 @@ class DatabaseHelper {
       CREATE TABLE wallets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        created_at INTEGER NOT NULL
+        created_at INTEGER NOT NULL,
+        icon_name TEXT NOT NULL DEFAULT 'wallet',
+        color_hex TEXT NOT NULL DEFAULT '#FFB400'
       )
     ''');
 
@@ -96,6 +98,8 @@ class DatabaseHelper {
     await db.insert('wallets', {
       'name': 'Dompet Utama',
       'created_at': DateTime.now().millisecondsSinceEpoch,
+      'icon_name': 'wallet',
+      'color_hex': '#FFB400',
     });
   }
 
@@ -139,6 +143,27 @@ class DatabaseHelper {
           UNIQUE(wallet_id, category_name)
         )
       ''');
+    }
+    if (oldVersion < 6) {
+      await db.execute("ALTER TABLE wallets ADD COLUMN icon_name TEXT NOT NULL DEFAULT 'wallet'");
+      await db.execute("ALTER TABLE wallets ADD COLUMN color_hex TEXT NOT NULL DEFAULT '#FFB400'");
+      // Varied icons+colors for existing wallets so they aren't monotone
+      const icons = ['wallet', 'piggy_bank', 'credit_card', 'banknote', 'coins',
+        'landmark', 'briefcase', 'gift', 'target', 'rocket'];
+      const colors = ['#FFB400', '#D1001C', '#00E5FF', '#7FBA00', '#FD4D4D',
+        '#6366F1', '#A855F7', '#EC4899', '#14B8A6', '#0EA5E9'];
+      final wallets = await db.query('wallets', orderBy: 'id ASC');
+      for (int i = 0; i < wallets.length; i++) {
+        await db.update(
+          'wallets',
+          {
+            'icon_name': icons[i % icons.length],
+            'color_hex': colors[i % colors.length],
+          },
+          where: 'id = ?',
+          whereArgs: [wallets[i]['id']],
+        );
+      }
     }
   }
 }

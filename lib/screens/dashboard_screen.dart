@@ -7,6 +7,7 @@ import '../theme/neo_theme.dart';
 import '../utils/app_events.dart';
 import '../utils/app_state.dart';
 import '../utils/formatters.dart';
+import '../utils/wallet_icons.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/neo_button.dart';
 import '../widgets/neo_chip.dart';
@@ -140,24 +141,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  GestureDetector(
-                    onTap: _openWalletManagement,
-                    child: Row(
-                      children: [
-                        ValueListenableBuilder(
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: GestureDetector(
+                        onTap: _openWalletManagement,
+                        child: ValueListenableBuilder(
                           valueListenable: AppState.activeWallet,
                           builder: (context, wallet, _) {
-                            return Text(
-                              wallet?.name ?? l10n.translate('main_wallet'),
-                              style: NeoText.display(22, color: ink),
+                            final icon = walletIconFromName(
+                                wallet?.iconName ?? 'wallet');
+                            final color = walletColorFromHex(
+                                wallet?.colorHex ?? '#FFB400');
+                            final iColor = walletIconColorFromHex(
+                                wallet?.colorHex ?? '#FFB400');
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: color,
+                                    border: NeoBorders.thin(ink),
+                                    borderRadius: BorderRadius.circular(8),
+                                    boxShadow: NeoShadows.sm(ink),
+                                  ),
+                                  child: Icon(
+                                    icon,
+                                    size: 16,
+                                    color: iColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    wallet?.name ??
+                                        l10n.translate('main_wallet'),
+                                    style: NeoText.display(22, color: ink),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(LucideIcons.chevronDown,
+                                    size: 22, color: ink),
+                              ],
                             );
                           },
                         ),
-                        const SizedBox(width: 4),
-                        Icon(LucideIcons.chevronDown, size: 22, color: ink),
-                      ],
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 12),
                   NeoFab(
                     icon: LucideIcons.settings,
                     color: NeoColors.tertiary,

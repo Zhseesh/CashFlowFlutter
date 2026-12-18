@@ -128,6 +128,9 @@ class AppLocalizations {
       'delete_wallet_msg2': 'akan dihapus permanen.',
       'cannot_delete_last_wallet': 'Tidak bisa menghapus tabungan terakhir',
       'wallet': 'Tabungan',
+      'wallet_icon': 'Ikon',
+      'wallet_color': 'Warna',
+      'edit_wallet': 'Edit Tabungan',
     },
     'en': {
       // Nav
@@ -245,6 +248,9 @@ class AppLocalizations {
       'delete_wallet_msg2': 'will be permanently deleted.',
       'cannot_delete_last_wallet': 'Cannot delete the last wallet',
       'wallet': 'Wallet',
+      'wallet_icon': 'Icon',
+      'wallet_color': 'Color',
+      'edit_wallet': 'Edit Wallet',
     }
   };
 

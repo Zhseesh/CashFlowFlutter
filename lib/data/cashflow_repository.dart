@@ -25,6 +25,11 @@ class CashFlowRepository {
     await db.delete('wallets', where: 'id = ?', whereArgs: [id]);
   }
 
+  Future<void> updateWallet(Wallet w) async {
+    final db = await _helper.db;
+    await db.update('wallets', w.toMap(), where: 'id = ?', whereArgs: [w.id]);
+  }
+
   Future<void> updateWalletName(int id, String newName) async {
     final db = await _helper.db;
     await db.update('wallets', {'name': newName}, where: 'id = ?', whereArgs: [id]);

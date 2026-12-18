@@ -131,6 +131,13 @@ class AppLocalizations {
       'wallet_icon': 'Ikon',
       'wallet_color': 'Warna',
       'edit_wallet': 'Edit Tabungan',
+      // Self Update
+      'download': 'Unduh',
+      'downloading': 'Mengunduh...',
+      'install_prompt': 'Buka penginstal untuk melanjutkan.',
+      'install_failed': 'Gagal membuka penginstal.',
+      'download_failed': 'Unduhan gagal.',
+      'no_apk_asset': 'Tidak ada berkas APK yang tersedia.',
     },
     'en': {
       // Nav
@@ -251,6 +258,13 @@ class AppLocalizations {
       'wallet_icon': 'Icon',
       'wallet_color': 'Color',
       'edit_wallet': 'Edit Wallet',
+      // Self Update
+      'download': 'Download',
+      'downloading': 'Downloading...',
+      'install_prompt': 'Open the installer to continue.',
+      'install_failed': 'Failed to open the installer.',
+      'download_failed': 'Download failed.',
+      'no_apk_asset': 'No APK file available.',
     }
   };
 

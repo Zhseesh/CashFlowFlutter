@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'data/cashflow_repository.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/main_shell.dart';
+import 'services/self_update_service.dart';
 import 'theme/neo_theme.dart';
 import 'utils/app_state.dart';
 import 'utils/theme_manager.dart';
@@ -17,6 +18,7 @@ void main() async {
   await initializeDateFormatting('en_US', null);
   
   await ThemeManager.load();
+  await SelfUpdateService().cleanupApk();
 
   final repo = CashFlowRepository();
   final wallets = await repo.getWallets();

@@ -66,8 +66,9 @@ class BalanceCard extends StatelessWidget {
                 value: balance,
                 wholeDigits: 10,
                 fractionDigits: 2,
+                duration: const Duration(milliseconds: 500),
+                prefix: 'IDR ',
                 textStyle: NeoText.display(30, color: NeoColors.inkLight),
-                thousandSeparator: ',',
               ),
               const SizedBox(height: 20),
 

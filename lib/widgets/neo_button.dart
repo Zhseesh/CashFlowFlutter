@@ -27,7 +27,7 @@ class NeoButton extends StatefulWidget {
   State<NeoButton> createState() => _NeoButtonState();
 }
 
-class _NeoButtonState extends widget<NeoButton> {
+class _NeoButtonState extends State<NeoButton> {
   bool _pressed = false;
 
   Color _bg() {

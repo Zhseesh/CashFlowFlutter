@@ -62,16 +62,18 @@ class _NeoButtonState extends State<NeoButton> {
     final ink = Neo.ink(context);
     final disabled = widget.onPressed == null || widget.loading;
 
-    // For ghost variant: transparent + ripple only, tanpa shadow / tekan turun
+    // For ghost variant: transparent + ripple only (no shadow, no press-down)
     if (widget.variant == NeoButtonVariant.ghost) {
       return Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(NeoRadius.reg),
+        type: MaterialType.transparency, // ✅ ink tidak di-clip / tetap jalan di background transparan
         child: InkWell(
           borderRadius: BorderRadius.circular(NeoRadius.reg),
           onTap: disabled ? null : widget.onPressed,
-          splashColor: NeoColors.primary.withValues(alpha: 0.25),
-          highlightColor: Colors.transparent,
+          // ✅ paksa ripple klasik, override ThemeData (NoSplash / InkSparkle)
+          splashFactory: InkRipple.splashFactory,
+          // ✅ lebih kontras di atas krem
+          splashColor: ink.withValues(alpha: 0.18),
+          highlightColor: Colors.transparent, // hanya ripple, tanpa highlight "ditekan"
           hoverColor: Colors.transparent,
           child: Container(
             width: widget.expanded ? double.infinity : null,
@@ -82,7 +84,7 @@ class _NeoButtonState extends State<NeoButton> {
               color: disabled ? ink.withValues(alpha: 0.15) : Colors.transparent,
               borderRadius: BorderRadius.circular(NeoRadius.reg),
               border: Border.all(color: ink, width: 3),
-              // ❌ TIDAK ADA boxShadow untuk ghost
+              // tanpa boxShadow
             ),
             child: Row(
               mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,

@@ -1,3 +1,4 @@
+import 'package:animated_flip_counter/animated_flip_counter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
@@ -61,9 +62,12 @@ class BalanceCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(
-                isHidden ? 'IDR ••••••••' : formatCurrency(balance),
-                style: NeoText.display(30, color: NeoColors.inkLight),
+              AnimatedFlipCounter(
+                value: balance,
+                wholeDigits: 10,
+                fractionDigits: 2,
+                textStyle: NeoText.display(30, color: NeoColors.inkLight),
+                thousandSeparator: ',',
               ),
               const SizedBox(height: 20),
 

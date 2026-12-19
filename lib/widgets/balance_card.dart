@@ -66,7 +66,7 @@ class BalanceCard extends StatelessWidget {
                 value: balance,
                 previousValue: balance - 1, // Will be updated on rebuild
                 format: const NumberFlowFormat(
-                  prefix: '\IDR',
+                  prefix: 'IDR',
                   locale: 'id_ID', // Indonesia locale
                   minimumFractionDigits: 2,
                 ),

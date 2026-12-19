@@ -1,4 +1,4 @@
-import 'package:animated_flip_counter/animated_flip_counter.dart';
+import 'package:flutter_number_flow/flutter_number_flow.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
@@ -62,12 +62,16 @@ class BalanceCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              AnimatedFlipCounter(
+              NumberFlow(
                 value: balance,
-                wholeDigits: 10,
-                fractionDigits: 2,
-                duration: const Duration(milliseconds: 500),
-                prefix: 'IDR ',
+                previousValue: balance - 1, // Will be updated on rebuild
+                format: const NumberFlowFormat(
+                  prefix: '\IDR',
+                  locale: 'id_ID', // Indonesia locale
+                  minimumFractionDigits: 2,
+                ),
+                animationStyle: NumberFlowAnimation.slide,
+                duration: const Duration(milliseconds: 600),
                 textStyle: NeoText.display(30, color: NeoColors.inkLight),
               ),
               const SizedBox(height: 20),

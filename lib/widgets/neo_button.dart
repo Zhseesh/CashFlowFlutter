@@ -62,31 +62,30 @@ class _NeoButtonState extends State<NeoButton> {
     final ink = Neo.ink(context);
     final disabled = widget.onPressed == null || widget.loading;
 
-    // For ghost variant, use Material + InkWell for ripple, no outer GestureDetector
+    // For ghost variant, use Material + InkWell for ripple only (no press-down effect)
     if (widget.variant == NeoButtonVariant.ghost) {
       return Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(NeoRadius.reg),
         child: InkWell(
           borderRadius: BorderRadius.circular(NeoRadius.reg),
-          onTap: widget.onPressed,
-          splashColor: NeoColors.primary.withValues(alpha: 0.1),
+          // ✅ blokir tap saat loading / onPressed null
+          onTap: disabled ? null : widget.onPressed,
+          // ✅ ripple lebih terlihat di atas background transparan
+          splashColor: NeoColors.primary.withValues(alpha: 0.25),
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 80),
+          child: Container(
             width: widget.expanded ? double.infinity : null,
             padding: widget.compact
                 ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
                 : const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            transform: _pressed
-                ? Matrix4.translationValues(5, 5, 0)
-                : Matrix4.identity(),
             decoration: BoxDecoration(
               color: disabled ? ink.withValues(alpha: 0.15) : _bg(),
               borderRadius: BorderRadius.circular(NeoRadius.reg),
               border: Border.all(color: ink, width: 3),
-              boxShadow: (_pressed || disabled) ? null : NeoShadows.sm(ink),
+              // ✅ shadow statis — tidak berubah saat ditekan
+              boxShadow: disabled ? null : NeoShadows.sm(ink),
             ),
             child: Row(
               mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,

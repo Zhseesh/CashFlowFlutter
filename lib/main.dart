@@ -6,7 +6,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'data/cashflow_repository.dart';
 import 'l10n/app_localizations.dart';
-import 'screens/splash_screen.dart';
+import 'screens/main_shell.dart';
 import 'services/self_update_service.dart';
 import 'theme/neo_theme.dart';
 import 'utils/app_state.dart';
@@ -59,7 +59,7 @@ class CashFlowApp extends StatelessWidget {
                 GlobalCupertinoLocalizations.delegate,
               ],
               supportedLocales: const [Locale('id'), Locale('en')],
-              home: const SplashScreen(),
+              home: const MainShell(),
             );
           }
         );

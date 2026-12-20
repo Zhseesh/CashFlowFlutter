@@ -94,7 +94,7 @@ class BalanceCard extends StatelessWidget {
                       RollingText(
                         text: _displayValue(isHidden),
                         options: const RollingTextOptions(
-                          duration: Duration(milliseconds: 450),
+                          duration: Duration(milliseconds: 900),
                         ),
                         style: NeoText.display(30, color: NeoColors.inkLight),
                       ),

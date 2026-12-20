@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:sprung/sprung.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/neo_theme.dart';
 import '../widgets/neo_navbar.dart';
-import '../widgets/neo_fab.dart';
+import '../widgets/spring_open_container.dart';
 import 'dashboard_screen.dart';
 import 'analytics_screen.dart';
 import 'reports_screen.dart';
@@ -20,13 +21,6 @@ class _MainShellState extends State<MainShell> {
   bool _fabVisible = true;
   final _screens = const [DashboardScreen(), AnalyticsScreen(), ReportsScreen()];
 
-  void _openAddScreen() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
-    );
-  }
-
   void _setFabVisible(bool visible) {
     if (_fabVisible != visible) setState(() => _fabVisible = visible);
   }
@@ -34,6 +28,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final ink = Neo.ink(context);
 
     // Keyboard detection without causing nested-Scaffold double inset (~120px
     // white gap between content and keyboard). MainShell keeps
@@ -78,10 +73,32 @@ class _MainShellState extends State<MainShell> {
                   opacity: fabVisible ? 1 : 0,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: NeoFab(
-                      icon: LucideIcons.plus,
-                      color: NeoColors.secondary,
-                      onTap: _openAddScreen,
+                    child: SpringOpenContainer(
+                      closedColor: NeoColors.secondary,
+                      openColor: Neo.canvas(context),
+                      closedShape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        side: BorderSide(color: ink, width: 6),
+                      ),
+                      openShape: const RoundedRectangleBorder(),
+                      closedShadows: NeoShadows.lg(ink),
+                      closedElevation: 0,
+                      openElevation: 0,
+                      transitionDuration: const Duration(milliseconds: 500),
+                      curve: Sprung.overDamped,
+                      closedBuilder: (ctx, open) => const SizedBox(
+                        width: 60,
+                        height: 60,
+                        child: Center(
+                          child: Icon(
+                            LucideIcons.plus,
+                            size: 27,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      openBuilder: (ctx, action) =>
+                          const TransactionFormScreen(),
                     ),
                   ),
                 ),

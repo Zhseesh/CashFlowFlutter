@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:sprung/sprung.dart';
 import '../data/cashflow_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../models/transaction.dart';
@@ -14,6 +15,7 @@ import '../widgets/neo_chip.dart';
 import '../widgets/neo_input.dart';
 import '../widgets/neo_skeleton.dart';
 import '../widgets/neo_fab.dart';
+import '../widgets/spring_open_container.dart';
 import '../widgets/transaction_tile.dart';
 import 'transaction_form_screen.dart';
 import 'wallet_management_screen.dart';
@@ -89,11 +91,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _transactions = txs;
       _loading = false;
     });
-  }
-
-  void _openEditScreen(TransactionRecord tx) async {
-    await Navigator.push(context,
-        MaterialPageRoute(builder: (_) => TransactionFormScreen(editing: tx)));
   }
 
   void _openWalletManagement() {
@@ -330,9 +327,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 )
               else
-                ..._transactions.map((t) => TransactionTile(
-                      transaction: t,
-                      onTap: _openEditScreen,
+                ..._transactions.map((t) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: SpringOpenContainer(
+                        key: ValueKey(t.id ?? t.dateMillis),
+                        closedColor: Neo.paper(context),
+                        openColor: Neo.canvas(context),
+                        closedShape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(NeoRadius.reg),
+                          side: BorderSide(color: ink, width: 3),
+                        ),
+                        openShape: const RoundedRectangleBorder(),
+                        closedShadows: NeoShadows.sm(ink),
+                        closedElevation: 0,
+                        openElevation: 0,
+                        transitionDuration: const Duration(milliseconds: 500),
+                        curve: Sprung.overDamped,
+                        closedBuilder: (ctx, open) => Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: TransactionTileContent(transaction: t),
+                        ),
+                        openBuilder: (ctx, action) =>
+                            TransactionFormScreen(editing: t),
+                      ),
                     )),
 
             ],

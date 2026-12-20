@@ -16,6 +16,8 @@ dependencies:
   material_ui: ^1.10.0
   cupertino_ui: ^1.1.6
   rolling_text: ^0.1.3
+  animations: ^3.0.0
+  sprung: ^3.0.1
   lucide_icons_flutter: ^4.0.3
   google_fonts: ^9.0.0
   fl_chart: ^1.3.1

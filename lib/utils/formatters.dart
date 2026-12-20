@@ -13,77 +13,113 @@ String formatDate(DateTime d) => _date.format(d);
 
 class CurrencyInputFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
     if (newValue.text.isEmpty) return newValue;
 
-    String raw = newValue.text;
-    int cursorPos = newValue.selection.baseOffset;
+    final raw = newValue.text;
+    final cursorPos = newValue.selection.baseOffset;
 
-    bool isUserTypingDecimal = false;
+    // 1. Deteksi apakah user baru saja mengetik pemisah
+    bool justTypedSeparator = false;
     if (cursorPos > 0 && cursorPos <= raw.length) {
-      String charBeforeCursor = raw.substring(cursorPos - 1, cursorPos);
-      if (charBeforeCursor == ',' || charBeforeCursor == '.') {
-        isUserTypingDecimal = true;
+      final charBefore = raw.substring(cursorPos - 1, cursorPos);
+      if (charBefore == ',' || charBefore == '.') {
+        justTypedSeparator = true;
       }
     }
 
-    if (isUserTypingDecimal) {
-      int commaIdx = raw.lastIndexOf(',');
-      if (commaIdx != -1 && commaIdx == cursorPos - 1) {
-        raw = '${raw.substring(0, commaIdx)}.${raw.substring(commaIdx + 1)}';
-      }
+    // 2. Tentukan posisi pemisah desimal
+    //    - Koma = standar Indonesia (prioritas utama)
+    //    - Titik hanya dianggap desimal jika user baru mengetiknya di akhir
+    //      (keyboard tertentu memakai `.` untuk tombol decimal)
+    int decimalIdx = raw.indexOf(',');
+    if (decimalIdx == -1 &&
+        justTypedSeparator &&
+        raw.substring(cursorPos - 1, cursorPos) == '.' &&
+        cursorPos == raw.length) {
+      decimalIdx = cursorPos - 1;
     }
 
-    String noThousands = raw.replaceAll('.', '');
+    String intPart;
+    String decPart = '';
+    bool hasDecimal = false;
 
-    int lastComma = noThousands.lastIndexOf(',');
-    String integerPart = '';
-    String decimalPart = '';
-
-    if (lastComma != -1) {
-      integerPart = noThousands.substring(0, lastComma);
-      decimalPart = noThousands.substring(lastComma + 1);
+    if (decimalIdx != -1) {
+      hasDecimal = true;
+      intPart = raw.substring(0, decimalIdx);
+      decPart = raw.substring(decimalIdx + 1);
     } else {
-      integerPart = noThousands;
+      intPart = raw;
     }
 
-    integerPart = integerPart.replaceAll(RegExp(r'[^0-9]'), '');
+    // 3. Bersihkan kedua bagian
+    intPart = intPart.replaceAll(RegExp(r'[^0-9]'), '');
 
-    if (decimalPart.length > 2) {
-      decimalPart = decimalPart.substring(0, 2);
+    decPart = decPart.replaceAll(RegExp(r'[^0-9]'), '');
+    if (decPart.length > 2) {
+      decPart = decPart.substring(0, 2);
     }
 
-    String formattedInteger = '';
-    if (integerPart.isNotEmpty) {
+    // 4. Format integer dengan pemisah ribuan id_ID
+    String formattedInt = '';
+    if (intPart.isNotEmpty) {
       try {
-        formattedInteger = NumberFormat.decimalPattern('id_ID').format(int.parse(integerPart));
+        formattedInt =
+            NumberFormat.decimalPattern('id_ID').format(int.parse(intPart));
       } catch (e) {
-        formattedInteger = integerPart;
+        formattedInt = intPart;
       }
+    } else if (hasDecimal) {
+      // User mulai dengan koma → prepend "0" supaya tidak tampil ",5"
+      formattedInt = '0';
     }
 
-    String formattedText = formattedInteger;
-    if (lastComma != -1) {
-      formattedText = '$formattedText,$decimalPart';
+    // 5. Gabungkan
+    String formattedText = formattedInt;
+    if (hasDecimal) {
+      formattedText = '$formattedText,$decPart';
     }
 
-    int digitsBeforeCursor = 0;
-    for (int i = 0; i < cursorPos && i < raw.length; i++) {
-      if (RegExp(r'[0-9]').hasMatch(raw[i])) digitsBeforeCursor++;
-    }
+    // 6. Hitung posisi cursor baru
+    int newCursorPos;
 
-    int newCursorPos = formattedText.length;
-    if (digitsBeforeCursor < formattedText.replaceAll(RegExp(r'[^0-9]'), '').length) {
-      int count = 0;
-      for (int i = 0; i < formattedText.length; i++) {
-        if (RegExp(r'[0-9]').hasMatch(formattedText[i])) {
-          count++;
-          if (count == digitsBeforeCursor) {
-            newCursorPos = i + 1;
-            if (newCursorPos < formattedText.length && formattedText[newCursorPos] == ',') {
-              newCursorPos++;
+    if (hasDecimal && cursorPos > decimalIdx) {
+      // Cursor di bagian desimal
+      int decDigitsBefore = 0;
+      for (int i = decimalIdx + 1; i < cursorPos && i < raw.length; i++) {
+        if (RegExp(r'[0-9]').hasMatch(raw[i])) decDigitsBefore++;
+      }
+      final newDecIdx = formattedText.indexOf(',');
+      newCursorPos = newDecIdx + 1 + decDigitsBefore;
+      if (newCursorPos > formattedText.length) {
+        newCursorPos = formattedText.length;
+      }
+    } else {
+      // Cursor di bagian integer
+      int intDigitsBefore = 0;
+      for (int i = 0; i < cursorPos && i < raw.length; i++) {
+        if (i == decimalIdx) break;
+        if (RegExp(r'[0-9]').hasMatch(raw[i])) intDigitsBefore++;
+      }
+
+      if (intDigitsBefore == 0) {
+        newCursorPos = 0;
+      } else if (intDigitsBefore >= intPart.length) {
+        // Cursor di akhir integer
+        final newDecIdx = formattedText.indexOf(',');
+        newCursorPos = newDecIdx != -1 ? newDecIdx : formattedText.length;
+      } else {
+        // Cursor di tengah integer
+        int count = 0;
+        newCursorPos = formattedInt.length;
+        for (int i = 0; i < formattedInt.length; i++) {
+          if (RegExp(r'[0-9]').hasMatch(formattedInt[i])) {
+            count++;
+            if (count == intDigitsBefore) {
+              newCursorPos = i + 1;
+              break;
             }
-            break;
           }
         }
       }

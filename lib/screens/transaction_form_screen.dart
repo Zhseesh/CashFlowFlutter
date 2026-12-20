@@ -67,7 +67,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     // _isEditing memastikan widget.editing tidak null
     final e = widget.editing!;
     final titleChanged = _titleCtrl.text.trim() != e.title;
-    final amountCtrlFormatted = NumberFormat.decimalPattern('id_ID').format(e.amount);
+    final amountCtrlFormatted = formatCurrencyShort(e.amount);
     final amountChanged = _amountCtrl.text != amountCtrlFormatted;
     final noteChanged = _noteCtrl.text.trim() != (e.note ?? '');
     final typeChanged = _type != e.type;
@@ -161,7 +161,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (_isEditing) {
       final e = widget.editing!;
       _titleCtrl.text = e.title;
-      _amountCtrl.text = NumberFormat.decimalPattern('id_ID').format(e.amount);
+      _amountCtrl.text = formatCurrencyShort(e.amount);
       _noteCtrl.text = e.note ?? '';
       _type = e.type;
       _date = e.date;

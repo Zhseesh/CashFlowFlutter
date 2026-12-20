@@ -35,6 +35,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   double _expenseTotal = 0;
   List<TransactionRecord> _transactions = [];
   bool _loading = true;
+  int _loadRequest = 0;
 
   final _searchCtrl = TextEditingController();
   DateTimeRange? _dateRange;
@@ -63,29 +64,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _load() async {
+    final request = ++_loadRequest;
     final walletId = AppState.activeWalletId;
-    if (walletId == null) return;
+    if (walletId == null) {
+      if (!mounted) return;
+      setState(() {
+        _balance = 0;
+        _incomeTotal = 0;
+        _expenseTotal = 0;
+        _transactions = [];
+        _loading = false;
+      });
+      return;
+    }
 
-    setState(() => _loading = true);
+    final dateRange = _dateRange;
+    final searchQuery = _searchCtrl.text;
+    final filtering = searchQuery.isNotEmpty || dateRange != null;
 
-    final balance = await _repo.getCurrentBalance(walletId);
-    final inc = await _repo.totalByType('INCOME', walletId: walletId);
-    final exp = await _repo.totalByType('EXPENSE', walletId: walletId);
+    final (awal, inc, exp, txs) = await (
+      _repo.getSaldoAwal(walletId),
+      _repo.totalByType('INCOME', walletId: walletId),
+      _repo.totalByType('EXPENSE', walletId: walletId),
+      _repo.getTransactions(
+        walletId: walletId,
+        from: dateRange?.start,
+        to: dateRange?.end != null
+            ? DateTime(dateRange!.end.year, dateRange.end.month,
+                dateRange.end.day, 23, 59, 59)
+            : null,
+        searchQuery: searchQuery,
+        limit: filtering ? 10000 : 5,
+      ),
+    ).wait;
 
-    final txs = await _repo.getTransactions(
-      walletId: walletId,
-      from: _dateRange?.start,
-      to: _dateRange?.end != null
-          ? DateTime(_dateRange!.end.year, _dateRange!.end.month,
-              _dateRange!.end.day, 23, 59, 59)
-          : null,
-      searchQuery: _searchCtrl.text,
-      limit: _isFiltering ? 10000 : 5,
-    );
-
-    if (!mounted) return;
+    if (!mounted || request != _loadRequest) return;
     setState(() {
-      _balance = balance;
+      _balance = awal + inc - exp;
       _incomeTotal = inc;
       _expenseTotal = exp;
       _transactions = txs;

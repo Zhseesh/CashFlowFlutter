@@ -21,6 +21,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Map<int, ({double income, double expense})> _monthly = {};
   List<({String category, double total})> _breakdown = [];
   bool _loading = true;
+  int _loadRequest = 0;
 
   @override
   void initState() {
@@ -36,16 +37,30 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   Future<void> _load() async {
+    final request = ++_loadRequest;
     final walletId = AppState.activeWalletId;
-    if (walletId == null) return;
+    if (walletId == null) {
+      if (!mounted) return;
+      setState(() {
+        _monthly = {};
+        _breakdown = [];
+        _loading = false;
+      });
+      return;
+    }
 
-    setState(() => _loading = true);
-    final monthly = await _repo.monthlyTotals(_year, walletId: walletId);
-    final start = DateTime(_year, _month, 1);
-    final end = DateTime(_year, _month + 1, 0, 23, 59, 59);
-    final breakdown = await _repo.categoryBreakdown('EXPENSE',
-        walletId: walletId, from: start, to: end);
-    if (!mounted) return;
+    final year = _year;
+    final month = _month;
+    final start = DateTime(year, month, 1);
+    final end = DateTime(year, month + 1, 0, 23, 59, 59);
+
+    final (monthly, breakdown) = await (
+      _repo.monthlyTotals(year, walletId: walletId),
+      _repo.categoryBreakdown('EXPENSE',
+          walletId: walletId, from: start, to: end),
+    ).wait;
+
+    if (!mounted || request != _loadRequest) return;
     setState(() {
       _monthly = monthly;
       _breakdown = breakdown;
@@ -208,6 +223,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 );
                               }),
                             ),
+                            duration: const Duration(milliseconds: 500),
+                            curve: Curves.easeOutCubic,
                           ),
                         ),
                         const SizedBox(height: 12),

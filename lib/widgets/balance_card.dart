@@ -6,16 +6,40 @@ import '../theme/neo_theme.dart';
 import '../utils/app_state.dart';
 import '../utils/formatters.dart';
 
-class BalanceCard extends StatelessWidget {
+class BalanceCard extends StatefulWidget {
   final double balance;
   final double income;
   final double expense;
+
   const BalanceCard({
     super.key,
     required this.balance,
     required this.income,
     required this.expense,
   });
+
+  @override
+  State<BalanceCard> createState() => _BalanceCardState();
+}
+
+class _BalanceCardState extends State<BalanceCard> {
+  double? _previousBalance;
+
+  @override
+  void initState() {
+    super.initState();
+    // Nilai awal = balance itu sendiri → frame pertama tidak animasi
+    _previousBalance = widget.balance;
+  }
+
+  @override
+  void didUpdateWidget(covariant BalanceCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Hanya set previous jika balance benar-benar berubah
+    if (oldWidget.balance != widget.balance) {
+      _previousBalance = oldWidget.balance;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,20 +86,25 @@ class BalanceCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              NumberFlow(
-                value: balance,
-                previousValue: balance - 1, // Will be updated on rebuild
-                format: const NumberFlowFormat(
-                  prefix: 'IDR ',
-                  locale: 'id_ID', // Indonesia locale
-                  minimumFractionDigits: 2,
-                ),
-                animationStyle: NumberFlowAnimation.slide,
-                duration: const Duration(milliseconds: 2000),
-                textStyle: NeoText.display(30, color: NeoColors.inkLight),
-              ),
+              isHidden
+                  ? Text(
+                      'IDR ••••',
+                      style: NeoText.display(30, color: NeoColors.inkLight),
+                    )
+                  : NumberFlow(
+                      value: widget.balance,
+                      previousValue: _previousBalance,
+                      format: const NumberFlowFormat(
+                        prefix: 'IDR ',
+                        locale: 'id_ID',
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      ),
+                      animationStyle: NumberFlowAnimation.slide,
+                      duration: const Duration(milliseconds: 2000),
+                      textStyle: NeoText.display(30, color: NeoColors.inkLight),
+                    ),
               const SizedBox(height: 20),
-
               // Mini row income / expense
               Container(
                 padding: const EdgeInsets.all(12),
@@ -90,7 +119,7 @@ class BalanceCard extends StatelessWidget {
                       child: _buildMini(
                         icon: LucideIcons.arrowDown,
                         label: l10n.translate('income'),
-                        value: isHidden ? 'IDR ••••' : formatCurrency(income),
+                        value: isHidden ? 'IDR ••••' : formatCurrency(widget.income),
                         color: NeoColors.accent,
                       ),
                     ),
@@ -104,7 +133,7 @@ class BalanceCard extends StatelessWidget {
                       child: _buildMini(
                         icon: LucideIcons.arrowUp,
                         label: l10n.translate('expense'),
-                        value: isHidden ? 'IDR ••••' : formatCurrency(expense),
+                        value: isHidden ? 'IDR ••••' : formatCurrency(widget.expense),
                         color: NeoColors.secondary,
                       ),
                     ),

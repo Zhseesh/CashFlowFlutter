@@ -747,7 +747,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 label: l10n.translate('note'),
                 hint: l10n.translate('note_hint'),
                 prefixIcon: LucideIcons.alignLeft,
-                maxLines: 2,
+                minLines: 2,                          // ✅ minimal 2 baris saat kosong
+                maxLines: null,                       // ✅ unlimited → auto-grow ke bawah
+                keyboardType: TextInputType.multiline, // ✅ Enter = newline, bukan "Selesai"
               ),
               const SizedBox(height: 24),
 

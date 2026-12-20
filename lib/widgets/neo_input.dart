@@ -9,7 +9,8 @@ class NeoInput extends StatelessWidget {
   final TextInputType? keyboardType;
   final IconData? prefixIcon;
   final Widget? suffix;
-  final int maxLines;
+  final int? maxLines;
+  final int? minLines;
   final ValueChanged<String>? onChanged;
   final String? Function(String?)? validator;
   final bool obscureText;
@@ -27,6 +28,7 @@ class NeoInput extends StatelessWidget {
     this.prefixIcon,
     this.suffix,
     this.maxLines = 1,
+    this.minLines,
     this.onChanged,
     this.validator,
     this.obscureText = false,
@@ -83,6 +85,8 @@ class NeoInput extends StatelessWidget {
           controller: controller,
           keyboardType: keyboardType,
           maxLines: maxLines,
+          minLines: minLines,                            // ✅ teruskan
+          textAlignVertical: TextAlignVertical.top,      // ✅ teks mulai dari atas
           obscureText: obscureText,
           onChanged: onChanged,
           validator: validator,
@@ -92,7 +96,21 @@ class NeoInput extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: NeoText.body(14, color: ink.withValues(alpha: 0.4)),
-            prefixIcon: prefixIcon != null ? Icon(prefixIcon, color: ink, size: 20) : null,
+            // ✅ ikon di atas saat multiline, tetap center saat single-line
+            prefixIcon: prefixIcon != null
+                ? Padding(
+                    padding: EdgeInsets.only(
+                      left: 14,
+                      right: 8,
+                      top: maxLines == 1 ? 12 : 14,
+                    ),
+                    child: Icon(prefixIcon, color: ink, size: 20),
+                  )
+                : null,
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 0,
+              minHeight: 0,
+            ),
             suffixIcon: suffix,
             filled: true,
             fillColor: Neo.paper(context),

@@ -18,15 +18,14 @@ class BalanceCard extends StatelessWidget {
     required this.expense,
   });
 
-  // Panjang teks dikunci agar RollingText tidak pernah berubah panjang
-  // (menghindari bug clip sisi kiri pada rolling_text 0.1.3)
-  static const int _maxTextLength = 24;
+  // Panjang bagian angka/mask dikunci agar lebar RollingText konstan
+  static const int _maxValueLength = 16;
 
-  String _displayText(bool isHidden) {
-    final raw = isHidden ? 'IDR ••••' : formatCurrency(balance);
-    return raw.length >= _maxTextLength
+  String _displayValue(bool isHidden) {
+    final raw = isHidden ? '••••' : formatCurrencyShort(balance);
+    return raw.length >= _maxValueLength
         ? raw
-        : raw.padRight(_maxTextLength, ' ');
+        : raw.padRight(_maxValueLength, ' ');
   }
 
   @override
@@ -75,20 +74,31 @@ class BalanceCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // Satu RollingText, teks berubah sesuai isHidden.
-              // Tidak di-unmount → saldo tidak re-animate dari nol saat toggle,
-              // tapi transisi balance ⇄ mask tetap dianimasikan.
               SizedBox(
                 height: 42,
                 width: double.infinity,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: RollingText(
-                    text: _displayText(isHidden),
-                    options: const RollingTextOptions(
-                      duration: Duration(milliseconds: 450),
-                    ),
-                    style: NeoText.display(30, color: NeoColors.inkLight),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Prefix statis di luar RollingText → tidak akan ter-clip
+                      Text(
+                        'IDR ',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: NeoText.display(30, color: NeoColors.inkLight),
+                      ),
+                      // Hanya angka/mask yang dianimasikan
+                      RollingText(
+                        text: _displayValue(isHidden),
+                        options: const RollingTextOptions(
+                          duration: Duration(milliseconds: 450),
+                        ),
+                        style: NeoText.display(30, color: NeoColors.inkLight),
+                      ),
+                    ],
                   ),
                 ),
               ),

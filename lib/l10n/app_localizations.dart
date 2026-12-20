@@ -116,6 +116,7 @@ class AppLocalizations {
       'category_name': 'Nama Kategori',
       'delete_category_confirm': 'Hapus Kategori?',
       'delete_category_msg': 'akan dihapus. Transaksi lama tidak akan terpengaruh.',
+      'no_categories': 'Belum ada kategori.',
       // Wallet Management
       'manage_wallet': 'Kelola Tabungan',
       'add_wallet_title': 'Tambah Tabungan Baru',
@@ -246,6 +247,7 @@ class AppLocalizations {
       'category_name': 'Category Name',
       'delete_category_confirm': 'Delete Category?',
       'delete_category_msg': 'will be deleted. Old transactions will not be affected.',
+      'no_categories': 'No categories yet.',
       // Wallet Management
       'manage_wallet': 'Manage Wallets',
       'add_wallet_title': 'Add New Wallet',

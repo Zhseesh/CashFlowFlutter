@@ -24,7 +24,7 @@ class BalanceCard extends StatelessWidget {
     final ink = Neo.ink(context);
 
     // Jumlah digit bulat saldo saat ini (tidak termasuk ,00)
-    final intDigits = balance.truncate().abs().toString().length;
+    final int intDigits = balance.truncate().abs().toString().length;
 
     return ValueListenableBuilder<bool>(
       valueListenable: AppState.hideBalance,
@@ -69,32 +69,35 @@ class BalanceCard extends StatelessWidget {
 
               // ✅ IndexedStack agar RollingNumber tidak unmount saat toggle isHidden
               SizedBox(
-                height: 42,
+                height: 42, // Sesuaikan dengan tinggi textStyle
                 width: double.infinity,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: IndexedStack(
-                    index: isHidden ? 1 : 0,
-                    alignment: Alignment.centerRight,
-                    children: [
-                      RollingNumber(
-                        value: balance,                 // ✅ langsung dari widget.balance
-                        wholePartPadding: intDigits,    // ✅ dinamis: 6/7/8 digit → auto
-                        hideLeadingZeroes: false,       // ✅ nol di depan ditampilkan
-                        thousandSeparator: '.',
-                        decimalSeparator: ',',
-                        fractionDigits: 2,
-                        prefix: 'IDR ',
-                        style: NeoText.display(30, color: NeoColors.inkLight),
-                      ),
-                      Text(
-                        'IDR ••••',
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    // 1. Teks tak terlihat untuk mengunci lebar & posisi
+                    Opacity(
+                      opacity: 0,
+                      child: Text(
+                        // Buat string placeholder yang sama panjangnya dengan saldo final
+                        'IDR ${'0' * intDigits}.00', 
                         maxLines: 1,
                         softWrap: false,
                         style: NeoText.display(30, color: NeoColors.inkLight),
                       ),
-                    ],
-                  ),
+                    ),
+                    // 2. RollingNumber yang sebenarnya
+                    RollingNumber(
+                      value: balance,
+                      // Padding dinamis: 7 digit -> "0.000.000", 8 digit -> "00.000.000"
+                      wholePartPadding: intDigits, 
+                      hideLeadingZeroes: false, // Tampilkan nol di depan
+                      thousandSeparator: '.',
+                      decimalSeparator: ',',
+                      fractionDigits: 2,
+                      prefix: 'IDR ',
+                      style: NeoText.display(30, color: NeoColors.inkLight),
+                    ),
+                  ],
                 ),
               ),
 

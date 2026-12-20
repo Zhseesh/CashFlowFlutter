@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rolling_text/rolling_text.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/neo_theme.dart';
 import '../utils/app_state.dart';
@@ -9,12 +10,23 @@ class BalanceCard extends StatelessWidget {
   final double balance;
   final double income;
   final double expense;
+
   const BalanceCard({
     super.key,
     required this.balance,
     required this.income,
     required this.expense,
   });
+
+  // Panjang bagian angka/mask dikunci agar lebar RollingText konstan
+  static const int _maxValueLength = 16;
+
+  String _displayValue(bool isHidden) {
+    final raw = isHidden ? '••••' : formatCurrencyShort(balance);
+    return raw.length >= _maxValueLength
+        ? raw
+        : raw.padRight(_maxValueLength, ' ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +52,7 @@ class BalanceCard extends StatelessWidget {
                 children: [
                   Text(
                     l10n.translate('current_balance').toUpperCase(),
-                    style: NeoText.label(11, color: NeoColors.inkLight),
+                    style: NeoText.label(14, color: NeoColors.inkLight),
                   ),
                   GestureDetector(
                     onTap: () => AppState.hideBalance.value = !isHidden,
@@ -61,13 +73,37 @@ class BalanceCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(
-                isHidden ? 'IDR ••••••••' : formatCurrency(balance),
-                style: NeoText.display(30, color: NeoColors.inkLight),
-              ),
-              const SizedBox(height: 20),
 
-              // Mini row income / expense
+              SizedBox(
+                height: 42,
+                width: double.infinity,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Prefix statis di luar RollingText → tidak akan ter-clip
+                      Text(
+                        'IDR ',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: NeoText.display(30, color: NeoColors.inkLight),
+                      ),
+                      // Hanya angka/mask yang dianimasikan
+                      RollingText(
+                        text: _displayValue(isHidden),
+                        options: const RollingTextOptions(
+                          duration: Duration(milliseconds: 550),
+                        ),
+                        style: NeoText.display(30, color: NeoColors.inkLight),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -124,7 +160,13 @@ class BalanceCard extends StatelessWidget {
             border: NeoBorders.thin(NeoColors.inkLight),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, size: 12, color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : NeoColors.inkLight),
+          child: Icon(
+            icon,
+            size: 12,
+            color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+                ? Colors.white
+                : NeoColors.inkLight,
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(

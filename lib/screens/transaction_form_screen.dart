@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:open_filex/open_filex.dart';
 import '../data/cashflow_repository.dart';
@@ -67,7 +66,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     // _isEditing memastikan widget.editing tidak null
     final e = widget.editing!;
     final titleChanged = _titleCtrl.text.trim() != e.title;
-    final amountCtrlFormatted = NumberFormat.decimalPattern('en_US').format(e.amount);
+    final amountCtrlFormatted = formatCurrencyShort(e.amount);
     final amountChanged = _amountCtrl.text != amountCtrlFormatted;
     final noteChanged = _noteCtrl.text.trim() != (e.note ?? '');
     final typeChanged = _type != e.type;
@@ -161,7 +160,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (_isEditing) {
       final e = widget.editing!;
       _titleCtrl.text = e.title;
-      _amountCtrl.text = NumberFormat.decimalPattern('en_US').format(e.amount);
+      _amountCtrl.text = formatCurrencyShort(e.amount);
       _noteCtrl.text = e.note ?? '';
       _type = e.type;
       _date = e.date;
@@ -311,7 +310,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         finalAttachments.add(newFilename);
       }
 
-      final amount = double.parse(_amountCtrl.text.replaceAll(',', ''));
+      final amount = double.parse(
+        _amountCtrl.text.replaceAll('.', '').replaceAll(',', '.'));
       final t = TransactionRecord(
         id: widget.editing?.id,
         walletId: widget.editing?.walletId ?? AppState.activeWalletId,
@@ -723,7 +723,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 textStyle: NeoText.display(24, color: ink),
                 validator: (v) {
                   if (v == null || v.isEmpty) return 'Wajib diisi';
-                  final n = double.tryParse(v.replaceAll(',', ''));
+                  final n = double.tryParse(
+                      v.replaceAll('.', '').replaceAll(',', '.'));
                   if (n == null || n <= 0) return 'Tidak valid';
                   return null;
                 },
@@ -746,7 +747,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 label: l10n.translate('note'),
                 hint: l10n.translate('note_hint'),
                 prefixIcon: LucideIcons.alignLeft,
-                maxLines: 2,
+                minLines: 2,                          // ✅ minimal 2 baris saat kosong
+                maxLines: null,                       // ✅ unlimited → auto-grow ke bawah
+                keyboardType: TextInputType.multiline, // ✅ Enter = newline, bukan "Selesai"
               ),
               const SizedBox(height: 24),
 

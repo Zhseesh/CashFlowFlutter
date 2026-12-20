@@ -61,8 +61,58 @@ class _NeoButtonState extends State<NeoButton> {
   Widget build(BuildContext context) {
     final ink = Neo.ink(context);
     final disabled = widget.onPressed == null || widget.loading;
-    final isGhost = widget.variant == NeoButtonVariant.ghost;
 
+    // For ghost variant: transparent + ripple only (no shadow, no press-down)
+    if (widget.variant == NeoButtonVariant.ghost) {
+      return Material(
+        type: MaterialType.transparency, // ✅ ink tidak di-clip / tetap jalan di background transparan
+        child: InkWell(
+          borderRadius: BorderRadius.circular(NeoRadius.reg),
+          onTap: disabled ? null : widget.onPressed,
+          // ✅ paksa ripple klasik, override ThemeData (NoSplash / InkSparkle)
+          splashFactory: InkRipple.splashFactory,
+          // ✅ lebih kontras di atas krem
+          splashColor: ink.withValues(alpha: 0.18),
+          highlightColor: Colors.transparent, // hanya ripple, tanpa highlight "ditekan"
+          hoverColor: Colors.transparent,
+          child: Container(
+            width: widget.expanded ? double.infinity : null,
+            padding: widget.compact
+                ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
+                : const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            decoration: BoxDecoration(
+              color: disabled ? ink.withValues(alpha: 0.15) : Colors.transparent,
+              borderRadius: BorderRadius.circular(NeoRadius.reg),
+              border: Border.all(color: ink, width: 3),
+              // tanpa boxShadow
+            ),
+            child: Row(
+              mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.loading)
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: _fg()),
+                  )
+                else if (widget.icon != null)
+                  Icon(widget.icon, size: widget.compact ? 15 : 18, color: _fg()),
+                if (widget.loading || widget.icon != null) const SizedBox(width: 8),
+                Text(
+                  widget.label.toUpperCase(),
+                  style: widget.compact
+                      ? NeoText.label(10, color: _fg())
+                      : NeoText.body(13, weight: FontWeight.w700, color: _fg()),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // For non-ghost variants, use original GestureDetector-based approach
     return GestureDetector(
       onTapDown: disabled ? null : (_) => setState(() => _pressed = true),
       onTapUp: disabled ? null : (_) => setState(() => _pressed = false),
@@ -78,10 +128,8 @@ class _NeoButtonState extends State<NeoButton> {
         decoration: BoxDecoration(
           color: disabled ? ink.withValues(alpha: 0.15) : _bg(),
           borderRadius: BorderRadius.circular(NeoRadius.reg),
-          border: isGhost
-              ? Border.all(color: ink, width: 3)
-              : NeoBorders.reg(ink),
-          boxShadow: (_pressed || isGhost || disabled) ? null : NeoShadows.sm(ink),
+          border: NeoBorders.reg(ink),
+          boxShadow: (_pressed || disabled) ? null : NeoShadows.sm(ink),
         ),
         child: Row(
           mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,

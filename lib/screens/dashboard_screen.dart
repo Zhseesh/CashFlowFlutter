@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:sprung/sprung.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import '../data/cashflow_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../models/transaction.dart';
@@ -7,6 +9,7 @@ import '../theme/neo_theme.dart';
 import '../utils/app_events.dart';
 import '../utils/app_state.dart';
 import '../utils/formatters.dart';
+import '../utils/theme_manager.dart';
 import '../utils/wallet_icons.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/neo_button.dart';
@@ -14,13 +17,17 @@ import '../widgets/neo_chip.dart';
 import '../widgets/neo_input.dart';
 import '../widgets/neo_skeleton.dart';
 import '../widgets/neo_fab.dart';
+import '../widgets/spring_open_container.dart';
 import '../widgets/transaction_tile.dart';
 import 'transaction_form_screen.dart';
 import 'wallet_management_screen.dart';
 import 'settings_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, this.balanceCardKey});
+
+  final Key? balanceCardKey;
+
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
@@ -33,6 +40,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   double _expenseTotal = 0;
   List<TransactionRecord> _transactions = [];
   bool _loading = true;
+  int _loadRequest = 0;
 
   final _searchCtrl = TextEditingController();
   DateTimeRange? _dateRange;
@@ -61,29 +69,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _load() async {
+    final request = ++_loadRequest;
     final walletId = AppState.activeWalletId;
-    if (walletId == null) return;
+    if (walletId == null) {
+      if (!mounted) return;
+      setState(() {
+        _balance = 0;
+        _incomeTotal = 0;
+        _expenseTotal = 0;
+        _transactions = [];
+        _loading = false;
+      });
+      return;
+    }
 
-    setState(() => _loading = true);
+    final dateRange = _dateRange;
+    final searchQuery = _searchCtrl.text;
+    final filtering = searchQuery.isNotEmpty || dateRange != null;
 
-    final balance = await _repo.getCurrentBalance(walletId);
-    final inc = await _repo.totalByType('INCOME', walletId: walletId);
-    final exp = await _repo.totalByType('EXPENSE', walletId: walletId);
+    final (awal, inc, exp, txs) = await (
+      _repo.getSaldoAwal(walletId),
+      _repo.totalByType('INCOME', walletId: walletId),
+      _repo.totalByType('EXPENSE', walletId: walletId),
+      _repo.getTransactions(
+        walletId: walletId,
+        from: dateRange?.start,
+        to: dateRange?.end != null
+            ? DateTime(dateRange!.end.year, dateRange.end.month,
+                dateRange.end.day, 23, 59, 59)
+            : null,
+        searchQuery: searchQuery,
+        limit: filtering ? 10000 : 5,
+      ),
+    ).wait;
 
-    final txs = await _repo.getTransactions(
-      walletId: walletId,
-      from: _dateRange?.start,
-      to: _dateRange?.end != null
-          ? DateTime(_dateRange!.end.year, _dateRange!.end.month,
-              _dateRange!.end.day, 23, 59, 59)
-          : null,
-      searchQuery: _searchCtrl.text,
-      limit: _isFiltering ? 10000 : 5,
-    );
-
-    if (!mounted) return;
+    if (!mounted || request != _loadRequest) return;
     setState(() {
-      _balance = balance;
+      _balance = awal + inc - exp;
       _incomeTotal = inc;
       _expenseTotal = exp;
       _transactions = txs;
@@ -91,14 +113,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
-  void _openEditScreen(TransactionRecord tx) async {
-    await Navigator.push(context,
-        MaterialPageRoute(builder: (_) => TransactionFormScreen(editing: tx)));
-  }
-
   void _openWalletManagement() {
     Navigator.push(context,
         MaterialPageRoute(builder: (_) => const WalletManagementScreen()));
+  }
+
+  Widget _buildThemeToggle(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool isDark,
+  ) {
+    return Tooltip(
+      message: l10n.translate(isDark ? 'day_mode' : 'night_mode'),
+      child: NeoFab(
+        key: ValueKey(isDark),
+        icon: isDark ? LucideIcons.moon : LucideIcons.sun,
+        color: isDark ? NeoColors.secondary : NeoColors.primary,
+        size: 44,
+        radius: 12,
+        onTap: () => ThemeManager.setTheme(
+          isDark ? ThemeMode.light : ThemeMode.dark,
+        ),
+      ),
+    );
   }
 
   void _openSettings() {
@@ -123,6 +160,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final ink = Neo.ink(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
@@ -194,6 +232,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
+                  _buildThemeToggle(context, l10n, isDark),
+                  const SizedBox(width: 10),
                   NeoFab(
                     icon: LucideIcons.settings,
                     color: NeoColors.tertiary,
@@ -207,6 +247,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               // ── BALANCE CARD ──
               BalanceCard(
+                key: widget.balanceCardKey,
                 balance: _balance,
                 income: _incomeTotal,
                 expense: _expenseTotal,
@@ -330,10 +371,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 )
               else
-                ..._transactions.map((t) => TransactionTile(
-                      transaction: t,
-                      onTap: _openEditScreen,
-                    )),
+                AnimationLimiter(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: _transactions.indexed.map((entry) {
+                      final index = entry.$1;
+                      final t = entry.$2;
+                      return AnimationConfiguration.staggeredList(
+                        key: ValueKey(t.id ?? t.dateMillis),
+                        position: index,
+                        duration: const Duration(milliseconds: 375),
+                        child: SlideAnimation(
+                          verticalOffset: 24,
+                          curve: Curves.easeOutCubic,
+                          child: FadeInAnimation(
+                            curve: Curves.easeOutCubic,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: SpringOpenContainer(
+                                key: ValueKey(t.id ?? t.dateMillis),
+                                closedColor: Neo.paper(context),
+                                openColor: Neo.canvas(context),
+                                closedShape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(NeoRadius.reg),
+                                  side: BorderSide(color: ink, width: 3),
+                                ),
+                                openShape: const RoundedRectangleBorder(),
+                                closedShadows: NeoShadows.sm(ink),
+                                closedElevation: 0,
+                                openElevation: 0,
+                                transitionDuration:
+                                    const Duration(milliseconds: 700),
+                                curve: Sprung.overDamped,
+                                closedBuilder: (ctx, open) => Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: TransactionTileContent(
+                                      transaction: t),
+                                ),
+                                openBuilder: (ctx, action) =>
+                                    TransactionFormScreen(editing: t),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
 
             ],
           ),

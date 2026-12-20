@@ -1,16 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:sprung/sprung.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/neo_theme.dart';
 import '../widgets/neo_navbar.dart';
-import '../widgets/neo_fab.dart';
+import '../widgets/spring_open_container.dart';
 import 'dashboard_screen.dart';
 import 'analytics_screen.dart';
 import 'reports_screen.dart';
 import 'transaction_form_screen.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, this.balanceCardKey});
+
+  /// Optional key so SplashGate bisa mengukur posisi BalanceCard untuk
+  /// animasi landing.
+  final Key? balanceCardKey;
+
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -18,13 +24,16 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
   bool _fabVisible = true;
-  final _screens = const [DashboardScreen(), AnalyticsScreen(), ReportsScreen()];
+  late final List<Widget> _screens;
 
-  void _openAddScreen() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
-    );
+  @override
+  void initState() {
+    super.initState();
+    _screens = [
+      DashboardScreen(balanceCardKey: widget.balanceCardKey),
+      const AnalyticsScreen(),
+      const ReportsScreen(),
+    ];
   }
 
   void _setFabVisible(bool visible) {
@@ -76,13 +85,9 @@ class _MainShellState extends State<MainShell> {
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 180),
                   opacity: fabVisible ? 1 : 0,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: NeoFab(
-                      icon: LucideIcons.plus,
-                      color: NeoColors.secondary,
-                      onTap: _openAddScreen,
-                    ),
+                  child: const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: _DashboardFab(),
                   ),
                 ),
               ),
@@ -111,6 +116,103 @@ class _MainShellState extends State<MainShell> {
             label: l10n.translate('reports'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DashboardFab extends StatefulWidget {
+  const _DashboardFab();
+
+  @override
+  State<_DashboardFab> createState() => _DashboardFabState();
+}
+
+class _DashboardFabState extends State<_DashboardFab>
+    with SingleTickerProviderStateMixin {
+  final GlobalKey<SpringOpenContainerState<Object?>> _containerKey =
+      GlobalKey();
+  late final AnimationController _pressController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 80),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pressController.dispose();
+    super.dispose();
+  }
+
+  void _open() {
+    // Pertahankan FAB dalam posisi ditekan selama route terbuka. Saat route
+    // ditutup, morph akan mendarat di posisi ditekan tersebut, lalu FAB
+    // dianimasikan kembali ke kondisi onTap = false.
+    _pressController.value = 1;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final container = _containerKey.currentState;
+      if (container == null) return;
+      await container.openContainer();
+      if (!mounted) return;
+      _pressController.reverse();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Neo.ink(context);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _pressController.forward(),
+      onTapUp: (_) => _pressController.reverse(),
+      onTapCancel: () => _pressController.reverse(),
+      onTap: _open,
+      child: AnimatedBuilder(
+        animation: _pressController,
+        builder: (context, _) {
+          final t = _pressController.value;
+          return Transform.translate(
+            offset: Offset(8 * t, 8 * t),
+            child: SpringOpenContainer<Object?>(
+              key: _containerKey,
+              tappable: false,
+              closedColor: NeoColors.secondary,
+              openColor: Neo.canvas(context),
+              closedShape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: ink, width: 6),
+              ),
+              openShape: const RoundedRectangleBorder(),
+              closedShadows: t == 0
+                  ? NeoShadows.lg(ink)
+                  : t == 1
+                  ? null
+                  : BoxShadow.lerpList(NeoShadows.lg(ink), null, t),
+              closedElevation: 0,
+              openElevation: 0,
+              transitionDuration: const Duration(milliseconds: 700),
+              curve: Sprung.overDamped,
+              closedBuilder: (ctx, open) => const SizedBox(
+                width: 60,
+                height: 60,
+                child: Center(
+                  child: Icon(
+                    LucideIcons.plus,
+                    size: 27,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              openBuilder: (ctx, action) => const TransactionFormScreen(),
+            ),
+          );
+        },
       ),
     );
   }

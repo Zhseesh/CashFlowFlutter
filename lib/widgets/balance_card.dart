@@ -18,13 +18,32 @@ class BalanceCard extends StatelessWidget {
     required this.expense,
   });
 
+  /// Format nilai dengan padding nol di depan sampai [integerDigits] digit bulat.
+  /// Desimal selalu 2 digit, pemisah ribuan `.`, desimal `,`.
+  String _formatPadded(double v, int integerDigits) {
+    final negative = v < 0;
+    final absValue = v.abs();
+    final intPart = absValue.truncate();
+    final decPart = ((absValue - intPart) * 100).round();
+    final decStr = decPart.toString().padLeft(2, '0');
+
+    final intStr = intPart.toString().padLeft(integerDigits, '0');
+    final buffer = StringBuffer();
+    for (int i = 0; i < intStr.length; i++) {
+      if (i > 0 && (intStr.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(intStr[i]);
+    }
+    final sign = negative ? '-' : '';
+    return 'IDR $sign${buffer.toString()},$decStr';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final ink = Neo.ink(context);
 
     // Jumlah digit bulat saldo saat ini (tidak termasuk ,00)
-    final int intDigits = balance.truncate().abs().toString().length;
+    final intDigits = balance.truncate().abs().toString().length;
 
     return ValueListenableBuilder<bool>(
       valueListenable: AppState.hideBalance,
@@ -67,30 +86,25 @@ class BalanceCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // IndexedStack: menjaga state TweenAnimationBuilder saat toggle
-              // isHidden (bukan placeholder transparan, hanya mencegah unmount).
               SizedBox(
                 height: 42,
                 width: double.infinity,
                 child: Align(
-                  alignment: Alignment.centerRight,
-                  child: IndexedStack(
-                    index: isHidden ? 1 : 0,
-                    alignment: Alignment.centerRight,
-                    children: [
-                      _PaddedRollingNumber(
-                        value: balance,
-                        integerDigits: intDigits,
-                        style: NeoText.display(30, color: NeoColors.inkLight),
-                      ),
-                      Text(
-                        'IDR ••••',
-                        maxLines: 1,
-                        softWrap: false,
-                        style: NeoText.display(30, color: NeoColors.inkLight),
-                      ),
-                    ],
-                  ),
+                  alignment: Alignment.centerLeft, // ✅ rata kiri
+                  child: isHidden
+                      ? Text(
+                          'IDR ••••',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: NeoText.display(30, color: NeoColors.inkLight),
+                        )
+                      : RollingText(
+                          text: _formatPadded(balance, intDigits),
+                          options: const RollingTextOptions(
+                            duration: Duration(milliseconds: 300),
+                          ),
+                          style: NeoText.display(30, color: NeoColors.inkLight),
+                        ),
                 ),
               ),
 
@@ -178,59 +192,6 @@ class BalanceCard extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Menganimasikan nilai dari 0 → [value] sambil memformat string dengan
-/// padding nol di depan sesuai [integerDigits].
-/// - Hanya animasi saat [value] berubah (TweenAnimationBuilder internal).
-/// - Selalu menampilkan panjang string yang konsisten (tidak melebar).
-class _PaddedRollingNumber extends StatelessWidget {
-  final double value;
-  final int integerDigits;
-  final TextStyle style;
-
-  const _PaddedRollingNumber({
-    required this.value,
-    required this.integerDigits,
-    required this.style,
-  });
-
-  String _formatPadded(double v) {
-    final negative = v < 0;
-    final absValue = v.abs();
-    final intPart = absValue.truncate();
-    final decPart = ((absValue - intPart) * 100).round();
-    final decStr = decPart.toString().padLeft(2, '0');
-
-    final intStr = intPart.toString().padLeft(integerDigits, '0');
-    final buffer = StringBuffer();
-    for (int i = 0; i < intStr.length; i++) {
-      if (i > 0 && (intStr.length - i) % 3 == 0) {
-        buffer.write('.');
-      }
-      buffer.write(intStr[i]);
-    }
-
-    final sign = negative ? '-' : '';
-    return 'IDR $sign${buffer.toString()},$decStr';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: value),
-      duration: const Duration(milliseconds: 1800),
-      builder: (context, animatedValue, _) {
-        return RollingText(
-          text: _formatPadded(animatedValue),
-          options: const RollingTextOptions(
-            duration: Duration(milliseconds: 300),
-          ),
-          style: style,
-        );
-      },
     );
   }
 }

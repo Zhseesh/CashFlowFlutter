@@ -9,6 +9,7 @@ import '../theme/neo_theme.dart';
 import '../utils/app_events.dart';
 import '../utils/app_state.dart';
 import '../utils/formatters.dart';
+import '../utils/theme_manager.dart';
 import '../utils/wallet_icons.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/neo_button.dart';
@@ -117,6 +118,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
         MaterialPageRoute(builder: (_) => const WalletManagementScreen()));
   }
 
+  Widget _buildThemeToggle(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool isDark,
+  ) {
+    return Tooltip(
+      message: l10n.translate(isDark ? 'day_mode' : 'night_mode'),
+      child: NeoFab(
+        key: ValueKey(isDark),
+        icon: isDark ? LucideIcons.moon : LucideIcons.sun,
+        color: isDark ? NeoColors.secondary : NeoColors.primary,
+        size: 44,
+        radius: 12,
+        onTap: () => ThemeManager.setTheme(
+          isDark ? ThemeMode.light : ThemeMode.dark,
+        ),
+      ),
+    );
+  }
+
   void _openSettings() {
     Navigator.push(context,
         MaterialPageRoute(builder: (_) => const SettingsScreen()));
@@ -139,6 +160,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final ink = Neo.ink(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
@@ -210,6 +232,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
+                  _buildThemeToggle(context, l10n, isDark),
+                  const SizedBox(width: 10),
                   NeoFab(
                     icon: LucideIcons.settings,
                     color: NeoColors.tertiary,

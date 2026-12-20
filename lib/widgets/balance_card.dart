@@ -1,12 +1,12 @@
-import 'package:flutter_number_flow/flutter_number_flow.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rolling_text/rolling_text.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/neo_theme.dart';
 import '../utils/app_state.dart';
 import '../utils/formatters.dart';
 
-class BalanceCard extends StatefulWidget {
+class BalanceCard extends StatelessWidget {
   final double balance;
   final double income;
   final double expense;
@@ -19,32 +19,12 @@ class BalanceCard extends StatefulWidget {
   });
 
   @override
-  State<BalanceCard> createState() => _BalanceCardState();
-}
-
-class _BalanceCardState extends State<BalanceCard> {
-  double? _previousBalance;
-
-  @override
-  void initState() {
-    super.initState();
-    // Nilai awal = balance itu sendiri → frame pertama tidak animasi
-    _previousBalance = widget.balance;
-  }
-
-  @override
-  void didUpdateWidget(covariant BalanceCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Hanya set previous jika balance benar-benar berubah
-    if (oldWidget.balance != widget.balance) {
-      _previousBalance = oldWidget.balance;
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final ink = Neo.ink(context);
+
+    // Jumlah digit bulat saldo saat ini (tidak termasuk ,00)
+    final intDigits = balance.truncate().abs().toString().length;
 
     return ValueListenableBuilder<bool>(
       valueListenable: AppState.hideBalance,
@@ -86,26 +66,39 @@ class _BalanceCardState extends State<BalanceCard> {
                 ],
               ),
               const SizedBox(height: 10),
-              isHidden
-                  ? Text(
-                      'IDR ••••',
-                      style: NeoText.display(30, color: NeoColors.inkLight),
-                    )
-                  : NumberFlow(
-                      value: widget.balance,
-                      previousValue: _previousBalance,
-                      format: const NumberFlowFormat(
+
+              // ✅ IndexedStack agar RollingNumber tidak unmount saat toggle isHidden
+              SizedBox(
+                height: 42,
+                width: double.infinity,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: IndexedStack(
+                    index: isHidden ? 1 : 0,
+                    alignment: Alignment.centerRight,
+                    children: [
+                      RollingNumber(
+                        value: balance,                 // ✅ langsung dari widget.balance
+                        wholePartPadding: intDigits,    // ✅ dinamis: 6/7/8 digit → auto
+                        hideLeadingZeroes: false,       // ✅ nol di depan ditampilkan
+                        thousandSeparator: '.',
+                        decimalSeparator: ',',
+                        fractionDigits: 2,
                         prefix: 'IDR ',
-                        locale: 'id_ID',
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
+                        style: NeoText.display(30, color: NeoColors.inkLight),
                       ),
-                      animationStyle: NumberFlowAnimation.slide,
-                      duration: const Duration(milliseconds: 2000),
-                      textStyle: NeoText.display(30, color: NeoColors.inkLight),
-                    ),
+                      Text(
+                        'IDR ••••',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: NeoText.display(30, color: NeoColors.inkLight),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 20),
-              // Mini row income / expense
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -119,7 +112,7 @@ class _BalanceCardState extends State<BalanceCard> {
                       child: _buildMini(
                         icon: LucideIcons.arrowDown,
                         label: l10n.translate('income'),
-                        value: isHidden ? 'IDR ••••' : formatCurrency(widget.income),
+                        value: isHidden ? 'IDR ••••' : formatCurrency(income),
                         color: NeoColors.accent,
                       ),
                     ),
@@ -133,7 +126,7 @@ class _BalanceCardState extends State<BalanceCard> {
                       child: _buildMini(
                         icon: LucideIcons.arrowUp,
                         label: l10n.translate('expense'),
-                        value: isHidden ? 'IDR ••••' : formatCurrency(widget.expense),
+                        value: isHidden ? 'IDR ••••' : formatCurrency(expense),
                         color: NeoColors.secondary,
                       ),
                     ),
@@ -162,7 +155,13 @@ class _BalanceCardState extends State<BalanceCard> {
             border: NeoBorders.thin(NeoColors.inkLight),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, size: 12, color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : NeoColors.inkLight),
+          child: Icon(
+            icon,
+            size: 12,
+            color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+                ? Colors.white
+                : NeoColors.inkLight,
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(

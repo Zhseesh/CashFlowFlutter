@@ -604,6 +604,8 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
     _takeMeasurements(navigatorContext: hideableKey.currentContext!);
 
     animation!.addStatusListener((AnimationStatus status) {
+      _lastAnimationStatus = _currentAnimationStatus;
+      _currentAnimationStatus = status;
       switch (status) {
         case AnimationStatus.dismissed:
           _toggleHideable(hide: false);
@@ -682,6 +684,36 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
     return MatrixUtils.transformRect(render.getTransformTo(ancestor), Offset.zero & render.size);
   }
 
+  AnimationStatus? _lastAnimationStatus;
+  AnimationStatus? _currentAnimationStatus;
+
+  bool get _transitionWasInterrupted {
+    var wasInProgress = false;
+    var isInProgress = false;
+
+    switch (_currentAnimationStatus) {
+      case AnimationStatus.completed:
+      case AnimationStatus.dismissed:
+        isInProgress = false;
+      case AnimationStatus.forward:
+      case AnimationStatus.reverse:
+        isInProgress = true;
+      case null:
+        break;
+    }
+    switch (_lastAnimationStatus) {
+      case AnimationStatus.completed:
+      case AnimationStatus.dismissed:
+        wasInProgress = false;
+      case AnimationStatus.forward:
+      case AnimationStatus.reverse:
+        wasInProgress = true;
+      case null:
+        break;
+    }
+    return wasInProgress && isInProgress;
+  }
+
   void closeContainer({T? returnValue}) {
     Navigator.of(subtreeContext!).pop(returnValue);
   }
@@ -721,12 +753,11 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
           }
 
           final Curve effectiveCurve = curve ?? Sprung.overDamped;
-          // With no reverseCurve, the same curve is evaluated on the parent
-          // animation in both directions. Because the route animation runs
-          // from 1 to 0 on pop, the closing transition becomes an exact
-          // time-reversed playback of the opening transition.
-          final Animation<double> curvedAnimation =
-              animation.drive(CurveTween(curve: effectiveCurve));
+          final Animation<double> curvedAnimation = CurvedAnimation(
+            parent: animation,
+            curve: effectiveCurve,
+            reverseCurve: _transitionWasInterrupted ? null : effectiveCurve.flipped,
+          );
 
           final Rect rect = _rectTween.evaluate(curvedAnimation)!;
           final Widget material = Material(

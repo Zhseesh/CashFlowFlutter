@@ -18,87 +18,105 @@ class CategoryManagementScreen extends StatefulWidget {
       _CategoryManagementScreenState();
 }
 
-class _CategoryManagementScreenState extends State<CategoryManagementScreen>
-    with SingleTickerProviderStateMixin {
+class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
   final _repo = CashFlowRepository();
-  late TabController _tabController;
 
-  List<Category> _incomeCategories = [];
-  List<Category> _expenseCategories = [];
+  List<Category> _categories = [];
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     _load();
   }
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
   Future<void> _load() async {
-    final inc = await _repo.getCategories(type: 'INCOME');
-    final exp = await _repo.getCategories(type: 'EXPENSE');
+    final categories = await _repo.getCategories();
     if (!mounted) return;
     setState(() {
-      _incomeCategories = inc;
-      _expenseCategories = exp;
+      _categories = categories;
       _loading = false;
     });
   }
 
-  Future<void> _showFormDialog({Category? existing, required String type}) async {
+  Future<void> _showFormDialog({Category? existing}) async {
     final l10n = AppLocalizations.of(context)!;
     final ctrl = TextEditingController(text: existing?.name ?? '');
-    final colorHex = type == 'INCOME' ? '#10B981' : '#EF4444';
-    final iconName = type == 'INCOME' ? 'salary' : 'food';
+    var selectedType = existing?.type ?? 'EXPENSE';
 
-    final name = await showNeoDialog<String>(
+    final result = await showNeoDialog<({String name, String type})>(
       context: context,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          NeoDialogTitle(existing == null
-              ? l10n.translate('add_category')
-              : l10n.translate('edit_category')),
-          NeoInput(
-            controller: ctrl,
-            label: l10n.translate('category_name'),
-          ),
-          NeoDialogActions(
+      child: StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              NeoButton(
-                label: l10n.translate('cancel'),
-                variant: NeoButtonVariant.secondary,
-                onPressed: () => Navigator.pop(context),
+              NeoDialogTitle(existing == null
+                  ? l10n.translate('add_category')
+                  : l10n.translate('edit_category')),
+              NeoInput(
+                controller: ctrl,
+                label: l10n.translate('category_name'),
               ),
-              NeoButton(
-                label: l10n.translate('save'),
-                onPressed: () => Navigator.pop(context, ctrl.text.trim()),
+              const SizedBox(height: 16),
+              _buildTypeSelector(
+                ctx,
+                l10n,
+                selectedType,
+                (type) => setDialogState(() => selectedType = type),
+              ),
+              NeoDialogActions(
+                children: [
+                  NeoButton(
+                    label: l10n.translate('cancel'),
+                    variant: NeoButtonVariant.secondary,
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                  NeoButton(
+                    label: l10n.translate('save'),
+                    onPressed: () => Navigator.pop(
+                      ctx,
+                      (
+                        name: ctrl.text.trim(),
+                        type: selectedType,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
 
-    if (name == null || name.isEmpty) return;
+    if (result == null || result.name.isEmpty) return;
+
+    final isIncome = result.type == 'INCOME';
+    final typeChanged = existing != null && existing.type != result.type;
+    final iconName = existing == null || typeChanged
+        ? (isIncome ? 'salary' : 'food')
+        : existing.iconName;
+    final colorHex = existing == null || typeChanged
+        ? (isIncome ? '#10B981' : '#EF4444')
+        : existing.colorHex;
 
     if (existing == null) {
       await _repo.insertCategory(Category(
-          name: name, type: type, iconName: iconName, colorHex: colorHex));
+        name: result.name,
+        type: result.type,
+        iconName: iconName,
+        colorHex: colorHex,
+      ));
     } else {
       await _repo.updateCategory(Category(
-          id: existing.id,
-          name: name,
-          type: type,
-          iconName: iconName,
-          colorHex: colorHex));
+        id: existing.id,
+        name: result.name,
+        type: result.type,
+        iconName: iconName,
+        colorHex: colorHex,
+      ));
     }
     _load();
     AppEvents.notify();
@@ -141,145 +159,265 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen>
     AppEvents.notify();
   }
 
-  Widget _buildList(List<Category> categories, String type) {
+  Color _onColor(Color color) =>
+      ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+          ? Colors.white
+          : NeoColors.inkLight;
+
+  Widget _buildTypeSelector(
+    BuildContext context,
+    AppLocalizations l10n,
+    String selectedType,
+    ValueChanged<String> onChanged,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 6),
+          child: Text(
+            l10n.translate('category_type').toUpperCase(),
+            style: NeoText.label(10, color: Neo.ink(context)),
+          ),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: _buildTypeOption(
+                context,
+                selected: selectedType == 'INCOME',
+                icon: LucideIcons.arrowDownLeft,
+                color: NeoColors.accent,
+                label: l10n.translate('income'),
+                onTap: () => onChanged('INCOME'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildTypeOption(
+                context,
+                selected: selectedType == 'EXPENSE',
+                icon: LucideIcons.arrowUpRight,
+                color: NeoColors.secondary,
+                label: l10n.translate('expense'),
+                onTap: () => onChanged('EXPENSE'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTypeOption(
+    BuildContext context, {
+    required bool selected,
+    required IconData icon,
+    required Color color,
+    required String label,
+    required VoidCallback onTap,
+  }) {
     final ink = Neo.ink(context);
-    final l10n = AppLocalizations.of(context)!;
-    final color = type == 'INCOME' ? NeoColors.accent : NeoColors.secondary;
+    final fg = selected ? _onColor(color) : ink.withValues(alpha: 0.65);
 
-    if (categories.isEmpty) {
-      return Center(
-        child: Text(l10n.translate('no_categories'),
-            style: NeoText.body(13, color: ink.withValues(alpha: 0.5))),
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: categories.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, i) {
-        final c = categories[i];
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: Neo.paper(context),
-            borderRadius: BorderRadius.circular(NeoRadius.reg),
-            border: NeoBorders.reg(ink),
-            boxShadow: NeoShadows.sm(ink),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        decoration: BoxDecoration(
+          color: selected ? color : Neo.paper(context),
+          borderRadius: BorderRadius.circular(NeoRadius.reg),
+          border: NeoBorders.reg(
+            selected ? ink : ink.withValues(alpha: 0.35),
           ),
+          boxShadow: selected ? NeoShadows.sm(ink) : null,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: color,
-                  border: NeoBorders.thin(ink),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  type == 'INCOME'
-                      ? LucideIcons.arrowDownLeft
-                      : LucideIcons.arrowUpRight,
-                  size: 18,
-                  color: type == 'INCOME' ? NeoColors.inkLight : Colors.white,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(c.name,
-                    style:
-                        NeoText.body(14, weight: FontWeight.w700, color: ink)),
-              ),
-              IconButton(
-                icon: Icon(LucideIcons.pencil,
-                    size: 18, color: ink.withValues(alpha: 0.7)),
-                onPressed: () => _showFormDialog(existing: c, type: type),
-              ),
-              IconButton(
-                icon: const Icon(LucideIcons.trash2,
-                    size: 18, color: NeoColors.neutral),
-                onPressed: () => _deleteCategory(c),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildTabBar(Color ink, AppLocalizations l10n) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Neo.paper(context),
-        borderRadius: BorderRadius.circular(NeoRadius.reg),
-        border: NeoBorders.thick(ink),
-        boxShadow: NeoShadows.sm(ink),
-      ),
-      child: AnimatedBuilder(
-        animation: _tabController,
-        builder: (context, _) {
-          return Row(
-            children: [
-              _buildTab(
-                0,
-                LucideIcons.arrowDownLeft,
-                l10n.translate('income'),
-                ink,
-              ),
+              Icon(icon, size: 18, color: fg),
               const SizedBox(width: 6),
-              _buildTab(
-                1,
-                LucideIcons.arrowUpRight,
-                l10n.translate('expense'),
-                ink,
+              Text(
+                label.toUpperCase(),
+                maxLines: 1,
+                style: NeoText.label(10, color: fg),
               ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildTab(int index, IconData icon, String label, Color ink) {
-    final active = _tabController.index == index;
-    final fg = active ? NeoColors.inkLight : ink.withValues(alpha: 0.6);
-
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _tabController.animateTo(index),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          decoration: BoxDecoration(
-            color: active ? NeoColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: active
-                ? NeoBorders.reg(ink)
-                : Border.all(color: Colors.transparent, width: 3),
-            boxShadow: active ? NeoShadows.sm(ink) : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 16, color: fg),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: NeoText.label(11, color: fg),
-                ),
-              ),
+              if (selected) ...[
+                const SizedBox(width: 5),
+                Icon(LucideIcons.check, size: 14, color: fg),
+              ],
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildSectionHeader(
+    String title,
+    int count,
+    Color color,
+    Color ink,
+  ) {
+    return Row(
+      children: [
+        Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+            border: NeoBorders.thin(ink),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(title.toUpperCase(), style: NeoText.label(11, color: ink)),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: ink, width: 2),
+          ),
+          child: Text(
+            '$count',
+            style: NeoText.label(9, color: _onColor(color)),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Container(
+            height: 2,
+            color: ink.withValues(alpha: 0.2),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategoryTile(Category c, Color ink, AppLocalizations l10n) {
+    final isIncome = c.type == 'INCOME';
+    final color = isIncome ? NeoColors.accent : NeoColors.secondary;
+    final typeLabel = l10n
+        .translate(isIncome ? 'income' : 'expense')
+        .toUpperCase();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Neo.paper(context),
+        borderRadius: BorderRadius.circular(NeoRadius.reg),
+        border: NeoBorders.reg(ink),
+        boxShadow: NeoShadows.sm(ink),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color,
+              border: NeoBorders.thin(ink),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              isIncome
+                  ? LucideIcons.arrowDownLeft
+                  : LucideIcons.arrowUpRight,
+              size: 20,
+              color: _onColor(color),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: NeoText.body(14, weight: FontWeight.w700, color: ink),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  typeLabel,
+                  style: NeoText.label(9, color: ink.withValues(alpha: 0.55)),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: Icon(LucideIcons.pencil,
+                size: 18, color: ink.withValues(alpha: 0.7)),
+            onPressed: () => _showFormDialog(existing: c),
+          ),
+          IconButton(
+            icon: const Icon(LucideIcons.trash2,
+                size: 18, color: NeoColors.neutral),
+            onPressed: () => _deleteCategory(c),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(Color ink, AppLocalizations l10n) {
+    if (_loading) {
+      return Center(child: const NeoSkeletonList(count: 10));
+    }
+
+    if (_categories.isEmpty) {
+      return Center(
+        child: Text(
+          l10n.translate('no_categories'),
+          style: NeoText.body(13, color: ink.withValues(alpha: 0.5)),
+        ),
+      );
+    }
+
+    final income = _categories.where((c) => c.type == 'INCOME').toList();
+    final expense = _categories.where((c) => c.type != 'INCOME').toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      children: [
+        if (income.isNotEmpty) ...[
+          _buildSectionHeader(
+            l10n.translate('income'),
+            income.length,
+            NeoColors.accent,
+            ink,
+          ),
+          const SizedBox(height: 12),
+          for (final c in income)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _buildCategoryTile(c, ink, l10n),
+            ),
+        ],
+        if (income.isNotEmpty && expense.isNotEmpty) const SizedBox(height: 12),
+        if (expense.isNotEmpty) ...[
+          _buildSectionHeader(
+            l10n.translate('expense'),
+            expense.length,
+            NeoColors.secondary,
+            ink,
+          ),
+          const SizedBox(height: 12),
+          for (final c in expense)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _buildCategoryTile(c, ink, l10n),
+            ),
+        ],
+      ],
     );
   }
 
@@ -297,27 +435,12 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen>
         ),
         title: Text(l10n.translate('custom_category'),
             style: NeoText.display(18, color: ink)),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(64),
-          child: _buildTabBar(ink, l10n),
-        ),
       ),
-      body: _loading
-          ? Center(child: const NeoSkeletonList(count: 15))
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                _buildList(_incomeCategories, 'INCOME'),
-                _buildList(_expenseCategories, 'EXPENSE'),
-              ],
-            ),
+      body: _buildBody(ink, l10n),
       floatingActionButton: NeoFab(
         icon: LucideIcons.plus,
         color: NeoColors.primary,
-        onTap: () {
-          final type = _tabController.index == 0 ? 'INCOME' : 'EXPENSE';
-          _showFormDialog(type: type);
-        },
+        onTap: () => _showFormDialog(),
       ),
     );
   }

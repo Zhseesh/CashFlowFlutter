@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rolling_text/rolling_text.dart';
@@ -7,7 +6,7 @@ import '../theme/neo_theme.dart';
 import '../utils/app_state.dart';
 import '../utils/formatters.dart';
 
-class BalanceCard extends StatefulWidget {
+class BalanceCard extends StatelessWidget {
   final double balance;
   final double income;
   final double expense;
@@ -19,39 +18,15 @@ class BalanceCard extends StatefulWidget {
     required this.expense,
   });
 
-  @override
-  State<BalanceCard> createState() => _BalanceCardState();
-}
+  // Panjang teks dikunci agar RollingText tidak pernah berubah panjang
+  // (menghindari bug clip sisi kiri pada rolling_text 0.1.3)
+  static const int _maxTextLength = 24;
 
-class _BalanceCardState extends State<BalanceCard> {
-  static const _animDuration = Duration(milliseconds: 450);
-  static const _settleDelay = Duration(milliseconds: 500);
-
-  Timer? _settleTimer;
-  int _settleKey = 0;
-
-  void _scheduleSettle() {
-    _settleTimer?.cancel();
-    _settleTimer = Timer(_settleDelay, () {
-      if (!mounted) return;
-      // Remount RollingText dengan teks final → hilangkan bug clip di sisi kiri
-      // sehingga hasil akhirnya sama persis seperti kondisi Gambar 2
-      setState(() => _settleKey++);
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant BalanceCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.balance != widget.balance) {
-      _scheduleSettle();
-    }
-  }
-
-  @override
-  void dispose() {
-    _settleTimer?.cancel();
-    super.dispose();
+  String _displayText(bool isHidden) {
+    final raw = isHidden ? 'IDR ••••' : formatCurrency(balance);
+    return raw.length >= _maxTextLength
+        ? raw
+        : raw.padRight(_maxTextLength, ' ');
   }
 
   @override
@@ -100,30 +75,20 @@ class _BalanceCardState extends State<BalanceCard> {
               ),
               const SizedBox(height: 10),
 
+              // Satu RollingText, teks berubah sesuai isHidden.
+              // Tidak di-unmount → saldo tidak re-animate dari nol saat toggle,
+              // tapi transisi balance ⇄ mask tetap dianimasikan.
               SizedBox(
                 height: 42,
                 width: double.infinity,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: IndexedStack(
-                    index: isHidden ? 1 : 0,
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      RollingText(
-                        key: ValueKey('balance_$_settleKey'),
-                        text: formatCurrency(widget.balance),
-                        options: const RollingTextOptions(
-                          duration: _animDuration,
-                        ),
-                        style: NeoText.display(30, color: NeoColors.inkLight),
-                      ),
-                      Text(
-                        'IDR ••••',
-                        maxLines: 1,
-                        softWrap: false,
-                        style: NeoText.display(30, color: NeoColors.inkLight),
-                      ),
-                    ],
+                  child: RollingText(
+                    text: _displayText(isHidden),
+                    options: const RollingTextOptions(
+                      duration: Duration(milliseconds: 450),
+                    ),
+                    style: NeoText.display(30, color: NeoColors.inkLight),
                   ),
                 ),
               ),
@@ -142,7 +107,7 @@ class _BalanceCardState extends State<BalanceCard> {
                       child: _buildMini(
                         icon: LucideIcons.arrowDown,
                         label: l10n.translate('income'),
-                        value: isHidden ? 'IDR ••••' : formatCurrency(widget.income),
+                        value: isHidden ? 'IDR ••••' : formatCurrency(income),
                         color: NeoColors.accent,
                       ),
                     ),
@@ -156,7 +121,7 @@ class _BalanceCardState extends State<BalanceCard> {
                       child: _buildMini(
                         icon: LucideIcons.arrowUp,
                         label: l10n.translate('expense'),
-                        value: isHidden ? 'IDR ••••' : formatCurrency(widget.expense),
+                        value: isHidden ? 'IDR ••••' : formatCurrency(expense),
                         color: NeoColors.secondary,
                       ),
                     ),

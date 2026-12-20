@@ -723,7 +723,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 textStyle: NeoText.display(24, color: ink),
                 validator: (v) {
                   if (v == null || v.isEmpty) return 'Wajib diisi';
-                  final n = double.tryParse(v.replaceAll(',', ''));
+                  final n = double.tryParse(
+                      v.replaceAll('.', '').replaceAll(',', '.'));
                   if (n == null || n <= 0) return 'Tidak valid';
                   return null;
                 },

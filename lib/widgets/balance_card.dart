@@ -66,12 +66,12 @@ class BalanceCard extends StatelessWidget {
                 value: balance,
                 previousValue: balance - 1, // Will be updated on rebuild
                 format: const NumberFlowFormat(
-                  prefix: 'IDR',
+                  prefix: 'IDR ',
                   locale: 'id_ID', // Indonesia locale
                   minimumFractionDigits: 2,
                 ),
                 animationStyle: NumberFlowAnimation.slide,
-                duration: const Duration(milliseconds: 600),
+                duration: const Duration(milliseconds: 1000),
                 textStyle: NeoText.display(30, color: NeoColors.inkLight),
               ),
               const SizedBox(height: 20),

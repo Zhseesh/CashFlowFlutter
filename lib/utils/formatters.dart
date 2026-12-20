@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-// Format standar dengan IDR
-final _currency = NumberFormat.currency(locale: 'en_US', symbol: 'IDR ', decimalDigits: 2);
+// Format standar dengan IDR (format Indonesia: 1.000.000,00)
+final _currency = NumberFormat.currency(locale: 'id_ID', symbol: 'IDR ', decimalDigits: 2);
 // Format pendek tanpa IDR (khusus untuk widget mini)
-final _currencyShort = NumberFormat.currency(locale: 'en_US', symbol: '', decimalDigits: 2);
+final _currencyShort = NumberFormat.currency(locale: 'id_ID', symbol: '', decimalDigits: 2);
 final _date = DateFormat('dd MMM yyyy', 'id_ID');
 
 String formatCurrency(num v) => _currency.format(v);
@@ -34,15 +34,15 @@ class CurrencyInputFormatter extends TextInputFormatter {
       }
     }
 
-    String noThousands = raw.replaceAll(',', '');
+    String noThousands = raw.replaceAll('.', '');
 
-    int lastDot = noThousands.lastIndexOf('.');
+    int lastComma = noThousands.lastIndexOf(',');
     String integerPart = '';
     String decimalPart = '';
 
-    if (lastDot != -1) {
-      integerPart = noThousands.substring(0, lastDot);
-      decimalPart = noThousands.substring(lastDot + 1);
+    if (lastComma != -1) {
+      integerPart = noThousands.substring(0, lastComma);
+      decimalPart = noThousands.substring(lastComma + 1);
     } else {
       integerPart = noThousands;
     }
@@ -56,15 +56,15 @@ class CurrencyInputFormatter extends TextInputFormatter {
     String formattedInteger = '';
     if (integerPart.isNotEmpty) {
       try {
-        formattedInteger = NumberFormat.decimalPattern('en_US').format(int.parse(integerPart));
+        formattedInteger = NumberFormat.decimalPattern('id_ID').format(int.parse(integerPart));
       } catch (e) {
         formattedInteger = integerPart;
       }
     }
 
     String formattedText = formattedInteger;
-    if (lastDot != -1) {
-      formattedText = '$formattedText.$decimalPart';
+    if (lastComma != -1) {
+      formattedText = '$formattedText,$decimalPart';
     }
 
     int digitsBeforeCursor = 0;
@@ -80,7 +80,7 @@ class CurrencyInputFormatter extends TextInputFormatter {
           count++;
           if (count == digitsBeforeCursor) {
             newCursorPos = i + 1;
-            if (newCursorPos < formattedText.length && formattedText[newCursorPos] == '.') {
+            if (newCursorPos < formattedText.length && formattedText[newCursorPos] == ',') {
               newCursorPos++;
             }
             break;

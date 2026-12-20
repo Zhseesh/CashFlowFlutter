@@ -28,7 +28,6 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final ink = Neo.ink(context);
 
     // Keyboard detection without causing nested-Scaffold double inset (~120px
     // white gap between content and keyboard). MainShell keeps
@@ -71,35 +70,9 @@ class _MainShellState extends State<MainShell> {
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 180),
                   opacity: fabVisible ? 1 : 0,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: SpringOpenContainer(
-                      closedColor: NeoColors.secondary,
-                      openColor: Neo.canvas(context),
-                      closedShape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        side: BorderSide(color: ink, width: 6),
-                      ),
-                      openShape: const RoundedRectangleBorder(),
-                      closedShadows: NeoShadows.lg(ink),
-                      closedElevation: 0,
-                      openElevation: 0,
-                      transitionDuration: const Duration(milliseconds: 500),
-                      curve: Sprung.overDamped,
-                      closedBuilder: (ctx, open) => const SizedBox(
-                        width: 60,
-                        height: 60,
-                        child: Center(
-                          child: Icon(
-                            LucideIcons.plus,
-                            size: 27,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      openBuilder: (ctx, action) =>
-                          const TransactionFormScreen(),
-                    ),
+                  child: const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: _DashboardFab(),
                   ),
                 ),
               ),
@@ -128,6 +101,75 @@ class _MainShellState extends State<MainShell> {
             label: l10n.translate('reports'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DashboardFab extends StatefulWidget {
+  const _DashboardFab();
+
+  @override
+  State<_DashboardFab> createState() => _DashboardFabState();
+}
+
+class _DashboardFabState extends State<_DashboardFab> {
+  final GlobalKey<SpringOpenContainerState<Object?>> _containerKey =
+      GlobalKey();
+  bool _pressed = false;
+
+  void _open() {
+    if (_pressed) setState(() => _pressed = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _containerKey.currentState?.openContainer();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Neo.ink(context);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () {
+        if (_pressed) setState(() => _pressed = false);
+      },
+      onTap: _open,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 80),
+        transform: _pressed
+            ? Matrix4.translationValues(8, 8, 0)
+            : Matrix4.identity(),
+        child: SpringOpenContainer<Object?>(
+          key: _containerKey,
+          tappable: false,
+          closedColor: NeoColors.secondary,
+          openColor: Neo.canvas(context),
+          closedShape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: ink, width: 6),
+          ),
+          openShape: const RoundedRectangleBorder(),
+          closedShadows: _pressed ? null : NeoShadows.lg(ink),
+          closedElevation: 0,
+          openElevation: 0,
+          transitionDuration: const Duration(milliseconds: 500),
+          curve: Sprung.overDamped,
+          closedBuilder: (ctx, open) => const SizedBox(
+            width: 60,
+            height: 60,
+            child: Center(
+              child: Icon(
+                LucideIcons.plus,
+                size: 27,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          openBuilder: (ctx, action) => const TransactionFormScreen(),
+        ),
       ),
     );
   }

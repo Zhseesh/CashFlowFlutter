@@ -96,15 +96,16 @@ class NeoInput extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: NeoText.body(14, color: ink.withValues(alpha: 0.4)),
-            // ✅ ikon di atas saat multiline, tetap center saat single-line
+            // Ikon rata kiri dan terpusat secara vertikal di dalam field.
             prefixIcon: prefixIcon != null
-                ? Padding(
-                    padding: EdgeInsets.only(
-                      left: 14,
-                      right: 8,
-                      top: maxLines == 1 ? 12 : 14,
+                ? Align(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 14, right: 8),
+                      child: Icon(prefixIcon, color: ink, size: 20),
                     ),
-                    child: Icon(prefixIcon, color: ink, size: 20),
                   )
                 : null,
             prefixIconConstraints: const BoxConstraints(

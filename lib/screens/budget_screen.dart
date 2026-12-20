@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../data/cashflow_repository.dart';
@@ -69,7 +70,10 @@ class _BudgetScreenState extends State<BudgetScreen> {
     final l10n = AppLocalizations.of(context)!;
     final existing = _budgets[c.name];
     final ctrl = TextEditingController(
-        text: existing?.limitAmount.toStringAsFixed(0) ?? '');
+      text: existing != null
+          ? formatCurrencyShort(existing.limitAmount)
+          : '',
+    );
 
     final result = await showNeoDialog<double>(
       context: context,
@@ -80,10 +84,15 @@ class _BudgetScreenState extends State<BudgetScreen> {
           NeoDialogTitle("${l10n.translate('budget')} : ${c.name}"),
           NeoInput(
             controller: ctrl,
-            label: 'Batas Maksimal (IDR)',
+            label: l10n.translate('max_limit_idr'),
             hint: '0',
             prefixIcon: LucideIcons.banknote,
-            keyboardType: TextInputType.number,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              CurrencyInputFormatter(),
+            ],
           ),
           NeoDialogActions(
             children: [
@@ -106,8 +115,13 @@ class _BudgetScreenState extends State<BudgetScreen> {
               ),
               NeoButton(
                 label: l10n.translate('save'),
-                onPressed: () =>
-                    Navigator.pop(context, double.tryParse(ctrl.text) ?? 0),
+                onPressed: () => Navigator.pop(
+                  context,
+                  double.tryParse(
+                        ctrl.text.replaceAll('.', '').replaceAll(',', '.'),
+                      ) ??
+                      0,
+                ),
               ),
             ],
           ),
@@ -198,7 +212,8 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                         ? NeoColors.neutral
                                         : NeoColors.accent),
                               ),
-                              Text('dari ${formatCurrency(limit)}',
+                              Text(
+                                  '${l10n.translate('budget_of')} ${formatCurrency(limit)}',
                                   style: NeoText.label(10,
                                       color: ink.withValues(alpha: 0.5))),
                             ],
@@ -228,7 +243,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                             Padding(
                               padding: const EdgeInsets.only(top: 8),
                               child: Text(
-                                'Melebihi anggaran sebesar ${formatCurrency(spent - limit)}!',
+                                '${l10n.translate('over_budget_prefix')} ${formatCurrency(spent - limit)}!',
                                 style: NeoText.body(11,
                                     weight: FontWeight.w700,
                                     color: NeoColors.neutral),

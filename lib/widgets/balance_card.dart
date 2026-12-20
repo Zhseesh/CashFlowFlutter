@@ -52,7 +52,7 @@ class BalanceCard extends StatelessWidget {
                 children: [
                   Text(
                     l10n.translate('current_balance').toUpperCase(),
-                    style: NeoText.label(11, color: NeoColors.inkLight),
+                    style: NeoText.label(14, color: NeoColors.inkLight),
                   ),
                   GestureDetector(
                     onTap: () => AppState.hideBalance.value = !isHidden,

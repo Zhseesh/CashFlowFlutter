@@ -115,13 +115,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Text(
-                              l10n.translate('yearly_chart').toUpperCase(),
-                              style: NeoText.label(11,
-                                  color: NeoColors.inkLight),
-                            ),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
@@ -165,10 +160,25 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          height: 180,
-                          child: BarChart(
+                        const SizedBox(height: 12),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 380),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, animation) {
+                            return FadeTransition(
+                              opacity: animation,
+                              child: ScaleTransition(
+                                scale: Tween<double>(begin: 0.98, end: 1)
+                                    .animate(animation),
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: SizedBox(
+                            key: ObjectKey(_monthly),
+                            height: 180,
+                            child: BarChart(
                             BarChartData(
                               alignment: BarChartAlignment.spaceAround,
                               maxY: _maxY(),
@@ -225,6 +235,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             ),
                             duration: const Duration(milliseconds: 500),
                             curve: Curves.easeOutCubic,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -237,6 +248,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             _legend(NeoColors.secondary,
                                 l10n.translate('expense'), ink),
                           ],
+                        ),
+                        const SizedBox(height: 12),
+                        Center(
+                          child: Text(
+                            l10n.translate('yearly_chart').toUpperCase(),
+                            style: NeoText.display(14,
+                                color: NeoColors.inkLight),
+                          ),
                         ),
                       ],
                     ),
@@ -335,24 +354,40 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 6),
-                                  Container(
-                                    height: 10,
-                                    decoration: BoxDecoration(
-                                      color: Neo.paper(context),
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: NeoBorders.thin(ink),
+                                  TweenAnimationBuilder<double>(
+                                    key: ValueKey(
+                                      '${identityHashCode(_breakdown)}-${b.category}',
                                     ),
-                                    child: FractionallySizedBox(
-                                      alignment: Alignment.centerLeft,
-                                      widthFactor: pct.clamp(0.0, 1.0),
-                                      child: Container(
+                                    tween: Tween(
+                                      begin: 0,
+                                      end: pct.clamp(0.0, 1.0),
+                                    ),
+                                    duration: const Duration(
+                                        milliseconds: 650),
+                                    curve: Curves.easeOutCubic,
+                                    builder: (context, value, _) {
+                                      return Container(
+                                        width: double.infinity,
+                                        height: 10,
                                         decoration: BoxDecoration(
-                                          color: NeoColors.secondary,
+                                          color: Neo.paper(context),
                                           borderRadius:
-                                              BorderRadius.circular(2),
+                                              BorderRadius.circular(4),
+                                          border: NeoBorders.thin(ink),
                                         ),
-                                      ),
-                                    ),
+                                        child: FractionallySizedBox(
+                                          alignment: Alignment.centerLeft,
+                                          widthFactor: value,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color: NeoColors.secondary,
+                                              borderRadius:
+                                                  BorderRadius.circular(2),
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
                                   ),
                                   const SizedBox(height: 4),
                                   Text(formatCurrency(b.total),

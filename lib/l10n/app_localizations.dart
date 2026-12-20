@@ -64,6 +64,9 @@ class AppLocalizations {
       'error_update': 'Gagal cek update: Pastikan internet stabil dan coba lagi.',
       // Budget
       'monthly_budget': 'Anggaran Bulanan',
+      'max_limit_idr': 'Batas Maksimal (IDR)',
+      'budget_of': 'dari',
+      'over_budget_prefix': 'Melebihi anggaran sebesar',
       'no_budget': 'Belum ada anggaran. Ketuk untuk mengatur.',
       'save': 'Simpan',
       'cancel': 'Batal',
@@ -198,6 +201,9 @@ class AppLocalizations {
       'error_update': 'Failed to check update: Ensure stable internet and try again.',
       // Budget
       'monthly_budget': 'Monthly Budget',
+      'max_limit_idr': 'Maximum Limit (IDR)',
+      'budget_of': 'of',
+      'over_budget_prefix': 'Over budget by',
       'no_budget': 'No budget yet. Tap to set.',
       'save': 'Save',
       'cancel': 'Cancel',

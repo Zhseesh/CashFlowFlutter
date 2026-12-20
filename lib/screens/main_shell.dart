@@ -113,13 +113,29 @@ class _DashboardFab extends StatefulWidget {
   State<_DashboardFab> createState() => _DashboardFabState();
 }
 
-class _DashboardFabState extends State<_DashboardFab> {
+class _DashboardFabState extends State<_DashboardFab>
+    with SingleTickerProviderStateMixin {
   final GlobalKey<SpringOpenContainerState<Object?>> _containerKey =
       GlobalKey();
-  bool _pressed = false;
+  late final AnimationController _pressController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 80),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pressController.dispose();
+    super.dispose();
+  }
 
   void _open() {
-    if (_pressed) setState(() => _pressed = false);
+    _pressController.reverse();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _containerKey.currentState?.openContainer();
     });
@@ -131,45 +147,48 @@ class _DashboardFabState extends State<_DashboardFab> {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () {
-        if (_pressed) setState(() => _pressed = false);
-      },
+      onTapDown: (_) => _pressController.forward(),
+      onTapUp: (_) => _pressController.reverse(),
+      onTapCancel: () => _pressController.reverse(),
       onTap: _open,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 80),
-        transform: _pressed
-            ? Matrix4.translationValues(8, 8, 0)
-            : Matrix4.identity(),
-        child: SpringOpenContainer<Object?>(
-          key: _containerKey,
-          tappable: false,
-          closedColor: NeoColors.secondary,
-          openColor: Neo.canvas(context),
-          closedShape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: ink, width: 6),
-          ),
-          openShape: const RoundedRectangleBorder(),
-          closedShadows: _pressed ? null : NeoShadows.lg(ink),
-          closedElevation: 0,
-          openElevation: 0,
-          transitionDuration: const Duration(milliseconds: 500),
-          curve: Sprung.overDamped,
-          closedBuilder: (ctx, open) => const SizedBox(
-            width: 60,
-            height: 60,
-            child: Center(
-              child: Icon(
-                LucideIcons.plus,
-                size: 27,
-                color: Colors.white,
+      child: AnimatedBuilder(
+        animation: _pressController,
+        builder: (context, _) {
+          final t = _pressController.value;
+          return Transform.translate(
+            offset: Offset(8 * t, 8 * t),
+            child: SpringOpenContainer<Object?>(
+              key: _containerKey,
+              tappable: false,
+              closedColor: NeoColors.secondary,
+              openColor: Neo.canvas(context),
+              closedShape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: ink, width: 6),
               ),
+              openShape: const RoundedRectangleBorder(),
+              closedShadows: t == 0
+                  ? NeoShadows.lg(ink)
+                  : BoxShadow.lerpList(NeoShadows.lg(ink), null, t),
+              closedElevation: 0,
+              openElevation: 0,
+              transitionDuration: const Duration(milliseconds: 500),
+              curve: Sprung.overDamped,
+              closedBuilder: (ctx, open) => const SizedBox(
+                width: 60,
+                height: 60,
+                child: Center(
+                  child: Icon(
+                    LucideIcons.plus,
+                    size: 27,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              openBuilder: (ctx, action) => const TransactionFormScreen(),
             ),
-          ),
-          openBuilder: (ctx, action) => const TransactionFormScreen(),
-        ),
+          );
+        },
       ),
     );
   }

@@ -135,9 +135,16 @@ class _DashboardFabState extends State<_DashboardFab>
   }
 
   void _open() {
-    _pressController.reverse();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _containerKey.currentState?.openContainer();
+    // Pertahankan FAB dalam posisi ditekan selama route terbuka. Saat route
+    // ditutup, morph akan mendarat di posisi ditekan tersebut, lalu FAB
+    // dianimasikan kembali ke kondisi onTap = false.
+    _pressController.value = 1;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final container = _containerKey.currentState;
+      if (container == null) return;
+      await container.openContainer();
+      if (!mounted) return;
+      _pressController.reverse();
     });
   }
 
@@ -169,10 +176,12 @@ class _DashboardFabState extends State<_DashboardFab>
               openShape: const RoundedRectangleBorder(),
               closedShadows: t == 0
                   ? NeoShadows.lg(ink)
+                  : t == 1
+                  ? null
                   : BoxShadow.lerpList(NeoShadows.lg(ink), null, t),
               closedElevation: 0,
               openElevation: 0,
-              transitionDuration: const Duration(milliseconds: 500),
+              transitionDuration: const Duration(milliseconds: 700),
               curve: Sprung.overDamped,
               closedBuilder: (ctx, open) => const SizedBox(
                 width: 60,

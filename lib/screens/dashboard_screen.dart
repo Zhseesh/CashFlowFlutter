@@ -341,7 +341,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         closedShadows: NeoShadows.sm(ink),
                         closedElevation: 0,
                         openElevation: 0,
-                        transitionDuration: const Duration(milliseconds: 500),
+                        transitionDuration: const Duration(milliseconds: 700),
                         curve: Sprung.overDamped,
                         closedBuilder: (ctx, open) => Padding(
                           padding: const EdgeInsets.all(12),

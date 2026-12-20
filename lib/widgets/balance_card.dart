@@ -67,37 +67,30 @@ class BalanceCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // ✅ IndexedStack agar RollingNumber tidak unmount saat toggle isHidden
+              // IndexedStack: menjaga state TweenAnimationBuilder saat toggle
+              // isHidden (bukan placeholder transparan, hanya mencegah unmount).
               SizedBox(
-                height: 42, // Sesuaikan dengan tinggi textStyle
+                height: 42,
                 width: double.infinity,
-                child: Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [
-                    // 1. Teks tak terlihat untuk mengunci lebar & posisi
-                    Opacity(
-                      opacity: 0,
-                      child: Text(
-                        // Buat string placeholder yang sama panjangnya dengan saldo final
-                        'IDR ${'0' * intDigits}.00', 
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: IndexedStack(
+                    index: isHidden ? 1 : 0,
+                    alignment: Alignment.centerRight,
+                    children: [
+                      _PaddedRollingNumber(
+                        value: balance,
+                        integerDigits: intDigits,
+                        style: NeoText.display(30, color: NeoColors.inkLight),
+                      ),
+                      Text(
+                        'IDR ••••',
                         maxLines: 1,
                         softWrap: false,
                         style: NeoText.display(30, color: NeoColors.inkLight),
                       ),
-                    ),
-                    // 2. RollingNumber yang sebenarnya
-                    RollingNumber(
-                      value: balance,
-                      // Padding dinamis: 7 digit -> "0.000.000", 8 digit -> "00.000.000"
-                      wholePartPadding: intDigits, 
-                      hideLeadingZeroes: false, // Tampilkan nol di depan
-                      thousandSeparator: '.',
-                      decimalSeparator: ',',
-                      fractionDigits: 2,
-                      prefix: 'IDR ',
-                      style: NeoText.display(30, color: NeoColors.inkLight),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
 
@@ -185,6 +178,59 @@ class BalanceCard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Menganimasikan nilai dari 0 → [value] sambil memformat string dengan
+/// padding nol di depan sesuai [integerDigits].
+/// - Hanya animasi saat [value] berubah (TweenAnimationBuilder internal).
+/// - Selalu menampilkan panjang string yang konsisten (tidak melebar).
+class _PaddedRollingNumber extends StatelessWidget {
+  final double value;
+  final int integerDigits;
+  final TextStyle style;
+
+  const _PaddedRollingNumber({
+    required this.value,
+    required this.integerDigits,
+    required this.style,
+  });
+
+  String _formatPadded(double v) {
+    final negative = v < 0;
+    final absValue = v.abs();
+    final intPart = absValue.truncate();
+    final decPart = ((absValue - intPart) * 100).round();
+    final decStr = decPart.toString().padLeft(2, '0');
+
+    final intStr = intPart.toString().padLeft(integerDigits, '0');
+    final buffer = StringBuffer();
+    for (int i = 0; i < intStr.length; i++) {
+      if (i > 0 && (intStr.length - i) % 3 == 0) {
+        buffer.write('.');
+      }
+      buffer.write(intStr[i]);
+    }
+
+    final sign = negative ? '-' : '';
+    return 'IDR $sign${buffer.toString()},$decStr';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value),
+      duration: const Duration(milliseconds: 1800),
+      builder: (context, animatedValue, _) {
+        return RollingText(
+          text: _formatPadded(animatedValue),
+          options: const RollingTextOptions(
+            duration: Duration(milliseconds: 300),
+          ),
+          style: style,
+        );
+      },
     );
   }
 }

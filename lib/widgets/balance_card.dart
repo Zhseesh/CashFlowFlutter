@@ -18,32 +18,18 @@ class BalanceCard extends StatelessWidget {
     required this.expense,
   });
 
-  /// Format nilai dengan padding nol di depan sampai [integerDigits] digit bulat.
-  /// Desimal selalu 2 digit, pemisah ribuan `.`, desimal `,`.
-  String _formatPadded(double v, int integerDigits) {
-    final negative = v < 0;
-    final absValue = v.abs();
-    final intPart = absValue.truncate();
-    final decPart = ((absValue - intPart) * 100).round();
-    final decStr = decPart.toString().padLeft(2, '0');
-
-    final intStr = intPart.toString().padLeft(integerDigits, '0');
-    final buffer = StringBuffer();
-    for (int i = 0; i < intStr.length; i++) {
-      if (i > 0 && (intStr.length - i) % 3 == 0) buffer.write('.');
-      buffer.write(intStr[i]);
-    }
-    final sign = negative ? '-' : '';
-    return 'IDR $sign${buffer.toString()},$decStr';
-  }
+  TextStyle get _balanceStyle => NeoText.display(
+        30,
+        color: NeoColors.inkLight,
+      ).copyWith(
+        height: 1.2,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final ink = Neo.ink(context);
-
-    // Jumlah digit bulat saldo saat ini (tidak termasuk ,00)
-    final intDigits = balance.truncate().abs().toString().length;
 
     return ValueListenableBuilder<bool>(
       valueListenable: AppState.hideBalance,
@@ -90,21 +76,26 @@ class BalanceCard extends StatelessWidget {
                 height: 42,
                 width: double.infinity,
                 child: Align(
-                  alignment: Alignment.centerLeft, // ✅ rata kiri
-                  child: isHidden
-                      ? Text(
-                          'IDR ••••',
-                          maxLines: 1,
-                          softWrap: false,
-                          style: NeoText.display(30, color: NeoColors.inkLight),
-                        )
-                      : RollingText(
-                          text: _formatPadded(balance, intDigits),
-                          options: const RollingTextOptions(
-                            duration: Duration(milliseconds: 300),
-                          ),
-                          style: NeoText.display(30, color: NeoColors.inkLight),
+                  alignment: Alignment.centerLeft,
+                  child: IndexedStack(
+                    index: isHidden ? 1 : 0,
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      RollingText(
+                        text: formatCurrency(balance),
+                        options: const RollingTextOptions(
+                          duration: Duration(milliseconds: 450),
                         ),
+                        style: _balanceStyle,
+                      ),
+                      Text(
+                        'IDR ••••',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: _balanceStyle,
+                      ),
+                    ],
+                  ),
                 ),
               ),
 

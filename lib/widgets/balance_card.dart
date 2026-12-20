@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rolling_text/rolling_text.dart';
@@ -6,7 +7,7 @@ import '../theme/neo_theme.dart';
 import '../utils/app_state.dart';
 import '../utils/formatters.dart';
 
-class BalanceCard extends StatelessWidget {
+class BalanceCard extends StatefulWidget {
   final double balance;
   final double income;
   final double expense;
@@ -18,13 +19,40 @@ class BalanceCard extends StatelessWidget {
     required this.expense,
   });
 
-  TextStyle get _balanceStyle => NeoText.display(
-        30,
-        color: NeoColors.inkLight,
-      ).copyWith(
-        height: 1.2,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      );
+  @override
+  State<BalanceCard> createState() => _BalanceCardState();
+}
+
+class _BalanceCardState extends State<BalanceCard> {
+  static const _animDuration = Duration(milliseconds: 450);
+  static const _settleDelay = Duration(milliseconds: 500);
+
+  Timer? _settleTimer;
+  int _settleKey = 0;
+
+  void _scheduleSettle() {
+    _settleTimer?.cancel();
+    _settleTimer = Timer(_settleDelay, () {
+      if (!mounted) return;
+      // Remount RollingText dengan teks final → hilangkan bug clip di sisi kiri
+      // sehingga hasil akhirnya sama persis seperti kondisi Gambar 2
+      setState(() => _settleKey++);
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant BalanceCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.balance != widget.balance) {
+      _scheduleSettle();
+    }
+  }
+
+  @override
+  void dispose() {
+    _settleTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,17 +110,18 @@ class BalanceCard extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     children: [
                       RollingText(
-                        text: formatCurrency(balance),
+                        key: ValueKey('balance_$_settleKey'),
+                        text: formatCurrency(widget.balance),
                         options: const RollingTextOptions(
-                          duration: Duration(milliseconds: 450),
+                          duration: _animDuration,
                         ),
-                        style: _balanceStyle,
+                        style: NeoText.display(30, color: NeoColors.inkLight),
                       ),
                       Text(
                         'IDR ••••',
                         maxLines: 1,
                         softWrap: false,
-                        style: _balanceStyle,
+                        style: NeoText.display(30, color: NeoColors.inkLight),
                       ),
                     ],
                   ),
@@ -113,7 +142,7 @@ class BalanceCard extends StatelessWidget {
                       child: _buildMini(
                         icon: LucideIcons.arrowDown,
                         label: l10n.translate('income'),
-                        value: isHidden ? 'IDR ••••' : formatCurrency(income),
+                        value: isHidden ? 'IDR ••••' : formatCurrency(widget.income),
                         color: NeoColors.accent,
                       ),
                     ),
@@ -127,7 +156,7 @@ class BalanceCard extends StatelessWidget {
                       child: _buildMini(
                         icon: LucideIcons.arrowUp,
                         label: l10n.translate('expense'),
-                        value: isHidden ? 'IDR ••••' : formatCurrency(expense),
+                        value: isHidden ? 'IDR ••••' : formatCurrency(widget.expense),
                         color: NeoColors.secondary,
                       ),
                     ),

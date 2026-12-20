@@ -67,7 +67,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     // _isEditing memastikan widget.editing tidak null
     final e = widget.editing!;
     final titleChanged = _titleCtrl.text.trim() != e.title;
-    final amountCtrlFormatted = NumberFormat.decimalPattern('en_US').format(e.amount);
+    final amountCtrlFormatted = NumberFormat.decimalPattern('id_ID').format(e.amount);
     final amountChanged = _amountCtrl.text != amountCtrlFormatted;
     final noteChanged = _noteCtrl.text.trim() != (e.note ?? '');
     final typeChanged = _type != e.type;
@@ -161,7 +161,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (_isEditing) {
       final e = widget.editing!;
       _titleCtrl.text = e.title;
-      _amountCtrl.text = NumberFormat.decimalPattern('en_US').format(e.amount);
+      _amountCtrl.text = NumberFormat.decimalPattern('id_ID').format(e.amount);
       _noteCtrl.text = e.note ?? '';
       _type = e.type;
       _date = e.date;
@@ -311,7 +311,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         finalAttachments.add(newFilename);
       }
 
-      final amount = double.parse(_amountCtrl.text.replaceAll(',', ''));
+      final amount = double.parse(
+        _amountCtrl.text.replaceAll('.', '').replaceAll(',', '.'));
       final t = TransactionRecord(
         id: widget.editing?.id,
         walletId: widget.editing?.walletId ?? AppState.activeWalletId,

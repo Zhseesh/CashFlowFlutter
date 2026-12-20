@@ -71,7 +71,7 @@ class BalanceCard extends StatelessWidget {
                   minimumFractionDigits: 2,
                 ),
                 animationStyle: NumberFlowAnimation.slide,
-                duration: const Duration(milliseconds: 1000),
+                duration: const Duration(milliseconds: 2000),
                 textStyle: NeoText.display(30, color: NeoColors.inkLight),
               ),
               const SizedBox(height: 20),

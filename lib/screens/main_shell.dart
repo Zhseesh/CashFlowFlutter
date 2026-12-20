@@ -11,7 +11,12 @@ import 'reports_screen.dart';
 import 'transaction_form_screen.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, this.balanceCardKey});
+
+  /// Optional key so SplashGate bisa mengukur posisi BalanceCard untuk
+  /// animasi landing.
+  final Key? balanceCardKey;
+
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -19,7 +24,17 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
   bool _fabVisible = true;
-  final _screens = const [DashboardScreen(), AnalyticsScreen(), ReportsScreen()];
+  late final List<Widget> _screens;
+
+  @override
+  void initState() {
+    super.initState();
+    _screens = [
+      DashboardScreen(balanceCardKey: widget.balanceCardKey),
+      const AnalyticsScreen(),
+      const ReportsScreen(),
+    ];
+  }
 
   void _setFabVisible(bool visible) {
     if (_fabVisible != visible) setState(() => _fabVisible = visible);

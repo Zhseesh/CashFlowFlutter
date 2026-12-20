@@ -23,7 +23,10 @@ import 'wallet_management_screen.dart';
 import 'settings_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, this.balanceCardKey});
+
+  final Key? balanceCardKey;
+
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
@@ -220,6 +223,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               // ── BALANCE CARD ──
               BalanceCard(
+                key: widget.balanceCardKey,
                 balance: _balance,
                 income: _incomeTotal,
                 expense: _expenseTotal,

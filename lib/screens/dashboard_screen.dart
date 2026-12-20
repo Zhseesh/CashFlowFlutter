@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:sprung/sprung.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import '../data/cashflow_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../models/transaction.dart';
@@ -342,30 +343,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 )
               else
-                ..._transactions.map((t) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: SpringOpenContainer(
+                AnimationLimiter(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: _transactions.indexed.map((entry) {
+                      final index = entry.$1;
+                      final t = entry.$2;
+                      return AnimationConfiguration.staggeredList(
                         key: ValueKey(t.id ?? t.dateMillis),
-                        closedColor: Neo.paper(context),
-                        openColor: Neo.canvas(context),
-                        closedShape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(NeoRadius.reg),
-                          side: BorderSide(color: ink, width: 3),
+                        position: index,
+                        duration: const Duration(milliseconds: 375),
+                        child: SlideAnimation(
+                          verticalOffset: 24,
+                          curve: Curves.easeOutCubic,
+                          child: FadeInAnimation(
+                            curve: Curves.easeOutCubic,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: SpringOpenContainer(
+                                key: ValueKey(t.id ?? t.dateMillis),
+                                closedColor: Neo.paper(context),
+                                openColor: Neo.canvas(context),
+                                closedShape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(NeoRadius.reg),
+                                  side: BorderSide(color: ink, width: 3),
+                                ),
+                                openShape: const RoundedRectangleBorder(),
+                                closedShadows: NeoShadows.sm(ink),
+                                closedElevation: 0,
+                                openElevation: 0,
+                                transitionDuration:
+                                    const Duration(milliseconds: 700),
+                                curve: Sprung.overDamped,
+                                closedBuilder: (ctx, open) => Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: TransactionTileContent(
+                                      transaction: t),
+                                ),
+                                openBuilder: (ctx, action) =>
+                                    TransactionFormScreen(editing: t),
+                              ),
+                            ),
+                          ),
                         ),
-                        openShape: const RoundedRectangleBorder(),
-                        closedShadows: NeoShadows.sm(ink),
-                        closedElevation: 0,
-                        openElevation: 0,
-                        transitionDuration: const Duration(milliseconds: 700),
-                        curve: Sprung.overDamped,
-                        closedBuilder: (ctx, open) => Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: TransactionTileContent(transaction: t),
-                        ),
-                        openBuilder: (ctx, action) =>
-                            TransactionFormScreen(editing: t),
-                      ),
-                    )),
+                      );
+                    }).toList(),
+                  ),
+                ),
 
             ],
           ),

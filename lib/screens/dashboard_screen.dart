@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:sprung/sprung.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import '../data/cashflow_repository.dart';
 import '../l10n/app_localizations.dart';
@@ -24,9 +23,17 @@ import 'wallet_management_screen.dart';
 import 'settings_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, this.balanceCardKey});
+  const DashboardScreen({
+    super.key,
+    this.balanceCardKey,
+    this.animationsReady = true,
+  });
 
   final Key? balanceCardKey;
+
+  /// False selama splash/landing masih berjalan agar animasi Dashboard
+  /// dimulai setelah splash selesai.
+  final bool animationsReady;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -157,6 +164,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  Widget _buildTransactionTile(
+    BuildContext context,
+    TransactionRecord t,
+    Color ink,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SpringOpenContainer(
+        key: ValueKey(t.id ?? t.dateMillis),
+        closedColor: Neo.paper(context),
+        openColor: Neo.canvas(context),
+        closedShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(NeoRadius.reg),
+          side: BorderSide(color: ink, width: 3),
+        ),
+        openShape: const RoundedRectangleBorder(),
+        closedShadows: NeoShadows.sm(ink),
+        closedElevation: 0,
+        openElevation: 0,
+        transitionDuration: const Duration(milliseconds: 700),
+        transitionType: ContainerTransitionType.fadeThrough,
+        middleColor: Neo.canvas(context),
+        closedBuilder: (ctx, open) => Padding(
+          padding: const EdgeInsets.all(12),
+          child: TransactionTileContent(transaction: t),
+        ),
+        openBuilder: (ctx, action) => TransactionFormScreen(editing: t),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ink = Neo.ink(context);
@@ -248,7 +286,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // ── BALANCE CARD ──
               BalanceCard(
                 key: widget.balanceCardKey,
-                balance: _balance,
+                balance: widget.animationsReady ? _balance : 0,
                 income: _incomeTotal,
                 expense: _expenseTotal,
               ),
@@ -370,6 +408,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ],
                   ),
                 )
+              else if (!widget.animationsReady)
+                Opacity(
+                  opacity: 0,
+                  child: IgnorePointer(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: _transactions
+                          .map((t) => _buildTransactionTile(context, t, ink))
+                          .toList(),
+                    ),
+                  ),
+                )
               else
                 AnimationLimiter(
                   child: Column(
@@ -386,33 +436,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           curve: Curves.easeOutCubic,
                           child: FadeInAnimation(
                             curve: Curves.easeOutCubic,
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: SpringOpenContainer(
-                                key: ValueKey(t.id ?? t.dateMillis),
-                                closedColor: Neo.paper(context),
-                                openColor: Neo.canvas(context),
-                                closedShape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(NeoRadius.reg),
-                                  side: BorderSide(color: ink, width: 3),
-                                ),
-                                openShape: const RoundedRectangleBorder(),
-                                closedShadows: NeoShadows.sm(ink),
-                                closedElevation: 0,
-                                openElevation: 0,
-                                transitionDuration:
-                                    const Duration(milliseconds: 700),
-                                curve: Sprung.overDamped,
-                                closedBuilder: (ctx, open) => Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: TransactionTileContent(
-                                      transaction: t),
-                                ),
-                                openBuilder: (ctx, action) =>
-                                    TransactionFormScreen(editing: t),
-                              ),
-                            ),
+                            child: _buildTransactionTile(context, t, ink),
                           ),
                         ),
                       );

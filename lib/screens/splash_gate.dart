@@ -29,6 +29,7 @@ class _SplashGateState extends State<SplashGate>
 
   bool _splashVisible = true;
   bool _landing = false;
+  bool _dashboardAnimationsReady = false;
   Rect? _balanceRect;
 
   @override
@@ -41,7 +42,10 @@ class _SplashGateState extends State<SplashGate>
   void _onSplashFinished() {
     final renderObject = _balanceCardKey.currentContext?.findRenderObject();
     if (renderObject is! RenderBox || !renderObject.hasSize) {
-      setState(() => _splashVisible = false);
+      setState(() {
+        _splashVisible = false;
+        _dashboardAnimationsReady = true;
+      });
       return;
     }
 
@@ -59,7 +63,10 @@ class _SplashGateState extends State<SplashGate>
       if (!mounted) return;
       await _reveal.forward(from: 0);
       if (!mounted) return;
-      setState(() => _landing = false);
+      setState(() {
+        _landing = false;
+        _dashboardAnimationsReady = true;
+      });
     });
   }
 
@@ -115,7 +122,10 @@ class _SplashGateState extends State<SplashGate>
       children: [
         IgnorePointer(
           ignoring: interactionBlocked,
-          child: MainShell(balanceCardKey: _balanceCardKey),
+          child: MainShell(
+            balanceCardKey: _balanceCardKey,
+            dashboardAnimationsReady: _dashboardAnimationsReady,
+          ),
         ),
         if (_splashVisible)
           Positioned.fill(

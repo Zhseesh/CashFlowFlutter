@@ -78,30 +78,46 @@ class CashFlowRepository {
   }
 
   // ── CATEGORY METHODS ────────────────────────────────────
-  Future<List<Category>> getCategories({String? type}) async {
-    final db = await _helper.db;
-    final rows = await db.query(
-      'categories',
-      where: type != null ? 'type = ?' : null,
-      whereArgs: type != null ? [type] : null,
-      orderBy: 'name ASC',
-    );
-    return rows.map(Category.fromMap).toList();
+  // Kategori disimpan di memori agar layar form bisa langsung menampilkan isi
+  // dropdown pada frame pertama tanpa query DB di tengah animasi buka.
+  static List<Category>? _categoryCache;
+
+  List<Category> cachedCategories({String? type}) {
+    final all = _categoryCache;
+    if (all == null) return const <Category>[];
+    if (type == null) return List<Category>.unmodifiable(all);
+    return all.where((c) => c.type == type).toList(growable: false);
+  }
+
+  Future<List<Category>> getCategories({String? type, bool forceRefresh = false}) async {
+    var all = _categoryCache;
+    if (all == null || forceRefresh) {
+      final db = await _helper.db;
+      final rows = await db.query('categories', orderBy: 'name ASC');
+      all = List<Category>.unmodifiable(rows.map(Category.fromMap));
+      _categoryCache = all;
+    }
+    if (type == null) return List<Category>.from(all);
+    return all.where((c) => c.type == type).toList();
   }
 
   Future<int> insertCategory(Category c) async {
     final db = await _helper.db;
-    return db.insert('categories', c.toMap());
+    final id = await db.insert('categories', c.toMap());
+    _categoryCache = null;
+    return id;
   }
 
   Future<void> updateCategory(Category c) async {
     final db = await _helper.db;
     await db.update('categories', c.toMap(), where: 'id = ?', whereArgs: [c.id]);
+    _categoryCache = null;
   }
 
   Future<void> deleteCategory(int id) async {
     final db = await _helper.db;
     await db.delete('categories', where: 'id = ?', whereArgs: [id]);
+    _categoryCache = null;
   }
 
   // ── TRANSACTION METHODS ─────────────────────────────────

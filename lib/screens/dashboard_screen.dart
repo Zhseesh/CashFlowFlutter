@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:sprung/sprung.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import '../data/cashflow_repository.dart';
 import '../l10n/app_localizations.dart';
@@ -185,7 +184,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         closedElevation: 0,
         openElevation: 0,
         transitionDuration: const Duration(milliseconds: 700),
-        curve: Sprung.overDamped,
+        transitionType: ContainerTransitionType.fadeThrough,
+        middleColor: Neo.canvas(context),
         closedBuilder: (ctx, open) => Padding(
           padding: const EdgeInsets.all(12),
           child: TransactionTileContent(transaction: t),

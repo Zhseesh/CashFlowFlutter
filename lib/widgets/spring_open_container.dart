@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:math' as math;
+
 import 'package:animations/animations.dart'
     show
         CloseContainerBuilder,
@@ -10,7 +12,33 @@ import 'package:animations/animations.dart'
         OpenContainerBuilder;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sprung/sprung.dart';
+
+export 'package:animations/animations.dart' show ContainerTransitionType;
+
+/// Critically damped spring curve (no overshoot) used for the container morph.
+///
+/// Unlike an over-damped `Sprung`, which front-loads almost all of the motion
+/// into the first few frames and then crawls for hundreds of milliseconds, this
+/// curve starts with zero velocity (no abrupt first frame), peaks around
+/// `duration / frequency` and settles gently. The result is normalised so it
+/// ends exactly at 1.0.
+///
+/// A higher [frequency] feels snappier; a lower one feels softer. Values
+/// between 6 and 9 work well for a 600-700ms transition.
+class SpringOpenCurve extends Curve {
+  /// Creates a critically damped spring curve.
+  const SpringOpenCurve({this.frequency = 7.5});
+
+  /// Natural frequency of the spring, in radians per unit of normalised time.
+  final double frequency;
+
+  double _raw(double t) => 1.0 - (1.0 + frequency * t) * math.exp(-frequency * t);
+
+  @override
+  double transformInternal(double t) {
+    return (_raw(t) / _raw(1.0)).clamp(0.0, 1.0);
+  }
+}
 
 /// A container that grows to fill the screen to reveal new content when tapped.
 ///
@@ -243,7 +271,7 @@ class SpringOpenContainer<T extends Object?> extends StatefulWidget {
 
   /// The curve used to drive the container transform morph animation.
   ///
-  /// When null, [Sprung.overDamped] is used.
+  /// When null, [SpringOpenCurve] is used.
   final Curve? curve;
 
   /// The type of fade transition that the container will use for its
@@ -318,7 +346,9 @@ class SpringOpenContainerState<T> extends State<SpringOpenContainer<T?>> {
       openElevation: widget.openElevation,
       closedShape: widget.closedShape,
       openShape: widget.openShape,
-      closedBuilder: widget.closedBuilder,
+      // Forward to the current widget so the closing morph shows fresh data.
+      closedBuilder: (BuildContext context, VoidCallback action) =>
+          widget.closedBuilder(context, action),
       openBuilder: widget.openBuilder,
       hideableKey: _hideableKey,
       closedBuilderKey: _closedBuilderKey,
@@ -466,61 +496,80 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
        ),
        _shadowsTween = _getShadowsTween(closedShadows, openShadows),
        _shapeTween = ShapeBorderTween(begin: closedShape, end: openShape),
+       _colorTween = _getColorTween(
+         transitionType: transitionType,
+         closedColor: closedColor,
+         openColor: openColor,
+         middleColor: middleColor,
+       ),
+       _closedOpacityTween = _getClosedOpacityTween(transitionType),
+       _openOpacityTween = _getOpenOpacityTween(transitionType),
        super(settings: routeSettings);
 
-  static const Curve _contentCurve = Curves.easeOutCubic;
-
-  static double _easedInterval(double value, double begin, double end) {
-    if (value <= begin) return 0.0;
-    if (value >= end) return 1.0;
-    return _contentCurve.transform((value - begin) / (end - begin));
+  // Every appearance tween below is evaluated against the *curved* morph
+  // progress (0 = tile, 1 = fullscreen), not the raw linear route animation.
+  // That keeps colour / opacity locked to the geometry, so the content
+  // cross-fades while the container is actually moving instead of after it has
+  // already landed.
+  static TweenSequence<Color?> _getColorTween({
+    required ContainerTransitionType transitionType,
+    required Color closedColor,
+    required Color openColor,
+    required Color middleColor,
+  }) {
+    switch (transitionType) {
+      case ContainerTransitionType.fade:
+        return TweenSequence<Color?>(<TweenSequenceItem<Color?>>[
+          TweenSequenceItem<Color?>(tween: ConstantTween<Color?>(closedColor), weight: 5),
+          TweenSequenceItem<Color?>(
+            tween: ColorTween(begin: closedColor, end: openColor),
+            weight: 30,
+          ),
+          TweenSequenceItem<Color?>(tween: ConstantTween<Color?>(openColor), weight: 65),
+        ]);
+      case ContainerTransitionType.fadeThrough:
+        return TweenSequence<Color?>(<TweenSequenceItem<Color?>>[
+          TweenSequenceItem<Color?>(
+            tween: ColorTween(begin: closedColor, end: middleColor),
+            weight: 30,
+          ),
+          TweenSequenceItem<Color?>(
+            tween: ColorTween(begin: middleColor, end: openColor),
+            weight: 25,
+          ),
+          TweenSequenceItem<Color?>(tween: ConstantTween<Color?>(openColor), weight: 45),
+        ]);
+    }
   }
 
-  /// Elapsed 0..1 sepanjang arah transisi saat ini (forward saat membuka,
-  /// reverse saat menutup).
-  Color _resolveColor(double elapsed, {required bool reverse}) {
-    final Color start = reverse ? openColor : closedColor;
-    final Color end = reverse ? closedColor : openColor;
-    if (transitionType == ContainerTransitionType.fadeThrough) {
-      if (elapsed <= 0.12) {
-        return Color.lerp(
-              start,
-              middleColor,
-              _easedInterval(elapsed, 0.0, 0.12),
-            ) ??
-            middleColor;
-      }
-      return Color.lerp(
-            middleColor,
-            end,
-            _easedInterval(elapsed, 0.12, 0.26),
-          ) ??
-          end;
+  static Animatable<double> _getClosedOpacityTween(
+    ContainerTransitionType transitionType,
+  ) {
+    switch (transitionType) {
+      case ContainerTransitionType.fade:
+        return ConstantTween<double>(1.0);
+      case ContainerTransitionType.fadeThrough:
+        // Closed content leaves quickly, overlapping slightly with the open
+        // content so there is no blank frame in between.
+        return Tween<double>(begin: 1.0, end: 0.0).chain(
+          CurveTween(curve: const Interval(0.0, 0.3, curve: Curves.easeOut)),
+        );
     }
-    return Color.lerp(
-          start,
-          end,
-          _easedInterval(elapsed, 0.0, 0.24),
-        ) ??
-        end;
   }
 
-  double _resolveClosedOpacity(double elapsed, {required bool reverse}) {
-    if (!reverse) {
-      // Konten sumber hilang cepat agar ikon/teks tile tidak ikut membesar.
-      return 1.0 - _easedInterval(elapsed, 0.0, 0.05);
+  static Animatable<double> _getOpenOpacityTween(
+    ContainerTransitionType transitionType,
+  ) {
+    switch (transitionType) {
+      case ContainerTransitionType.fade:
+        return Tween<double>(begin: 0.0, end: 1.0).chain(
+          CurveTween(curve: const Interval(0.05, 0.35, curve: Curves.easeOut)),
+        );
+      case ContainerTransitionType.fadeThrough:
+        return Tween<double>(begin: 0.0, end: 1.0).chain(
+          CurveTween(curve: const Interval(0.15, 0.55, curve: Curves.easeInOut)),
+        );
     }
-    // Konten tujuan baru muncul saat container sudah mendekati ukuran asal.
-    return _easedInterval(elapsed, 0.34, 0.54);
-  }
-
-  double _resolveOpenOpacity(double elapsed, {required bool reverse}) {
-    if (!reverse) {
-      // Isi halaman sudah terbaca saat container masih mengembang.
-      return _easedInterval(elapsed, 0.05, 0.30);
-    }
-    // Konten halaman hilang di awal close agar tidak menyusut jadi mini form.
-    return 1.0 - _easedInterval(elapsed, 0.0, 0.18);
   }
 
   final Color closedColor;
@@ -549,15 +598,14 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
   final Tween<double> _elevationTween;
   final Animatable<List<BoxShadow>?> _shadowsTween;
   final ShapeBorderTween _shapeTween;
+  final Animatable<double> _closedOpacityTween;
+  final Animatable<double> _openOpacityTween;
+  final TweenSequence<Color?> _colorTween;
 
-  static final TweenSequence<Color?> _scrimFadeInTween =
-      TweenSequence<Color?>(<TweenSequenceItem<Color?>>[
-        TweenSequenceItem<Color?>(
-          tween: ColorTween(begin: Colors.transparent, end: Colors.black54),
-          weight: 1 / 5,
-        ),
-        TweenSequenceItem<Color>(tween: ConstantTween<Color>(Colors.black54), weight: 4 / 5),
-      ]);
+  static final Animatable<Color?> _scrimFadeInTween = ColorTween(
+    begin: Colors.transparent,
+    end: Colors.black54,
+  ).chain(CurveTween(curve: Curves.easeOut));
 
   // Key used for the widget returned by [SpringOpenContainer.openBuilder] to keep
   // its state when the shape of the widget tree is changed at the end of the
@@ -608,6 +656,8 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
 
   @override
   void dispose() {
+    _progress?.dispose();
+    _progress = null;
     if (hideableKey.currentState?.isVisible == false) {
       // This route may be disposed without dismissing its animation if it is
       // removed by the navigator.
@@ -698,6 +748,36 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
     Navigator.of(subtreeContext!).pop(returnValue);
   }
 
+  // The morph progress is created once and reused. The previous implementation
+  // built a new CurvedAnimation on every frame, which leaked a status listener
+  // per frame on the route animation.
+  CurvedAnimation? _progress;
+  bool? _progressFlipsReverse;
+
+  Animation<double> _progressFor(Animation<double> parent) {
+    final bool flipReverse = !_transitionWasInterrupted;
+    if (_progress == null || _progressFlipsReverse != flipReverse) {
+      _progress?.dispose();
+      final Curve effectiveCurve = curve ?? const SpringOpenCurve();
+      _progress = CurvedAnimation(
+        parent: parent,
+        curve: effectiveCurve,
+        reverseCurve: flipReverse ? effectiveCurve.flipped : null,
+      );
+      _progressFlipsReverse = flipReverse;
+    }
+    return _progress!;
+  }
+
+  // The open content does not depend on the animation value, so the widget is
+  // built once and handed to the tree as identical instances.
+  // Otherwise `openBuilder` (a whole form screen) would be rebuilt on every
+  // frame of the transition whenever it is not a const widget.
+  late final Widget _openChild = Builder(
+    key: _openBuilderKey,
+    builder: (BuildContext context) => openBuilder(context, closeContainer),
+  );
+
   @override
   Widget buildPage(
     BuildContext context,
@@ -708,18 +788,13 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
       alignment: Alignment.topLeft,
       child: AnimatedBuilder(
         animation: animation,
-        builder: (BuildContext context, Widget? child) {
+        builder: (BuildContext context, Widget? _) {
           if (animation.isCompleted) {
             final Widget material = Material(
               color: openColor,
               elevation: openShadows == null ? openElevation : 0.0,
               shape: openShape,
-              child: Builder(
-                key: _openBuilderKey,
-                builder: (BuildContext context) {
-                  return openBuilder(context, closeContainer);
-                },
-              ),
+              child: _openChild,
             );
 
             return SizedBox.expand(
@@ -732,38 +807,15 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
             );
           }
 
-          final bool isReverse =
-              animation.status == AnimationStatus.reverse;
-          final double elapsed = isReverse
-              ? 1.0 - animation.value.clamp(0.0, 1.0)
-              : animation.value.clamp(0.0, 1.0);
-          final double openOpacity = _resolveOpenOpacity(
-            elapsed,
-            reverse: isReverse,
-          );
-          final double closedOpacity = _resolveClosedOpacity(
-            elapsed,
-            reverse: isReverse,
-          );
-          final Color containerColor = _resolveColor(
-            elapsed,
-            reverse: isReverse,
-          );
+          final Animation<double> progress = _progressFor(animation);
 
-          final Curve effectiveCurve = curve ?? Sprung.overDamped;
-          final Animation<double> curvedAnimation = CurvedAnimation(
-            parent: animation,
-            curve: effectiveCurve,
-            reverseCurve: _transitionWasInterrupted ? null : effectiveCurve.flipped,
-          );
-
-          final Rect rect = _rectTween.evaluate(curvedAnimation)!;
+          final Rect rect = _rectTween.evaluate(progress)!;
           final Widget material = Material(
             clipBehavior: Clip.antiAlias,
             animationDuration: Duration.zero,
-            color: containerColor,
-            shape: _shapeTween.evaluate(curvedAnimation),
-            elevation: _elevationTween.evaluate(curvedAnimation),
+            color: _colorTween.evaluate(progress),
+            shape: _shapeTween.evaluate(progress),
+            elevation: _elevationTween.evaluate(progress),
             child: Stack(
               fit: StackFit.passthrough,
               children: <Widget>[
@@ -776,13 +828,15 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
                     height: _rectTween.begin!.height,
                     child: (hideableKey.currentState?.isInTree ?? false)
                         ? null
-                        : Opacity(
-                            opacity: closedOpacity,
+                        : FadeTransition(
+                            opacity: _closedOpacityTween.animate(progress),
                             child: Builder(
                               key: closedBuilderKey,
                               builder: (BuildContext context) {
-                                // Use dummy "open container" callback
-                                // since we are in the process of opening.
+                                // Rebuilt per frame on purpose: the source tile
+                                // can change while the route is closing (for
+                                // example after saving an edit) and the tile is
+                                // cheap compared to the open screen.
                                 return closedBuilder(context, () {});
                               },
                             ),
@@ -797,14 +851,9 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
                   child: SizedBox(
                     width: _rectTween.end!.width,
                     height: _rectTween.end!.height,
-                    child: Opacity(
-                      opacity: openOpacity,
-                      child: Builder(
-                        key: _openBuilderKey,
-                        builder: (BuildContext context) {
-                          return openBuilder(context, closeContainer);
-                        },
-                      ),
+                    child: FadeTransition(
+                      opacity: _openOpacityTween.animate(progress),
+                      child: RepaintBoundary(child: _openChild),
                     ),
                   ),
                 ),
@@ -812,11 +861,11 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
             ),
           );
 
-          final List<BoxShadow>? currentShadows = _shadowsTween.evaluate(curvedAnimation);
+          final List<BoxShadow>? currentShadows = _shadowsTween.evaluate(progress);
 
           return SizedBox.expand(
             child: Container(
-              color: _scrimFadeInTween.evaluate(curvedAnimation),
+              color: _scrimFadeInTween.evaluate(progress),
               child: Align(
                 alignment: Alignment.topLeft,
                 child: Transform.translate(
@@ -828,7 +877,7 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
                         ? material
                         : DecoratedBox(
                             decoration: ShapeDecoration(
-                              shape: _shapeTween.evaluate(curvedAnimation)!,
+                              shape: _shapeTween.evaluate(progress)!,
                               shadows: currentShadows,
                             ),
                             child: material,

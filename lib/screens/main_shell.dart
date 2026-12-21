@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:sprung/sprung.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/neo_theme.dart';
 import '../widgets/neo_navbar.dart';
@@ -203,7 +202,8 @@ class _DashboardFabState extends State<_DashboardFab>
               closedElevation: 0,
               openElevation: 0,
               transitionDuration: const Duration(milliseconds: 700),
-              curve: Sprung.overDamped,
+              transitionType: ContainerTransitionType.fadeThrough,
+              middleColor: Neo.canvas(context),
               closedBuilder: (ctx, open) => const SizedBox(
                 width: 60,
                 height: 60,

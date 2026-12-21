@@ -466,78 +466,61 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
        ),
        _shadowsTween = _getShadowsTween(closedShadows, openShadows),
        _shapeTween = ShapeBorderTween(begin: closedShape, end: openShape),
-       _colorTween = _getColorTween(
-         transitionType: transitionType,
-         closedColor: closedColor,
-         openColor: openColor,
-         middleColor: middleColor,
-       ),
-       _closedOpacityTween = _getClosedOpacityTween(transitionType),
-       _openOpacityTween = _getOpenOpacityTween(transitionType),
        super(settings: routeSettings);
 
-  static TweenSequence<Color?> _getColorTween({
-    required ContainerTransitionType transitionType,
-    required Color closedColor,
-    required Color openColor,
-    required Color middleColor,
-  }) {
-    switch (transitionType) {
-      case ContainerTransitionType.fade:
-        return TweenSequence<Color?>(<TweenSequenceItem<Color?>>[
-          TweenSequenceItem<Color>(tween: ConstantTween<Color>(closedColor), weight: 1 / 5),
-          TweenSequenceItem<Color?>(
-            tween: ColorTween(begin: closedColor, end: openColor),
-            weight: 1 / 5,
-          ),
-          TweenSequenceItem<Color>(tween: ConstantTween<Color>(openColor), weight: 3 / 5),
-        ]);
-      case ContainerTransitionType.fadeThrough:
-        return TweenSequence<Color?>(<TweenSequenceItem<Color?>>[
-          TweenSequenceItem<Color?>(
-            tween: ColorTween(begin: closedColor, end: middleColor),
-            weight: 1 / 5,
-          ),
-          TweenSequenceItem<Color?>(
-            tween: ColorTween(begin: middleColor, end: openColor),
-            weight: 4 / 5,
-          ),
-        ]);
-    }
+  static const Curve _contentCurve = Curves.easeOutCubic;
+
+  static double _easedInterval(double value, double begin, double end) {
+    if (value <= begin) return 0.0;
+    if (value >= end) return 1.0;
+    return _contentCurve.transform((value - begin) / (end - begin));
   }
 
-  static TweenSequence<double> _getClosedOpacityTween(
-    ContainerTransitionType transitionType,
-  ) {
-    switch (transitionType) {
-      case ContainerTransitionType.fade:
-        return TweenSequence<double>(<TweenSequenceItem<double>>[
-          TweenSequenceItem<double>(tween: ConstantTween<double>(1.0), weight: 1),
-        ]);
-      case ContainerTransitionType.fadeThrough:
-        return TweenSequence<double>(<TweenSequenceItem<double>>[
-          TweenSequenceItem<double>(tween: Tween<double>(begin: 1.0, end: 0.0), weight: 1 / 5),
-          TweenSequenceItem<double>(tween: ConstantTween<double>(0.0), weight: 4 / 5),
-        ]);
+  /// Elapsed 0..1 sepanjang arah transisi saat ini (forward saat membuka,
+  /// reverse saat menutup).
+  Color _resolveColor(double elapsed, {required bool reverse}) {
+    final Color start = reverse ? openColor : closedColor;
+    final Color end = reverse ? closedColor : openColor;
+    if (transitionType == ContainerTransitionType.fadeThrough) {
+      if (elapsed <= 0.12) {
+        return Color.lerp(
+              start,
+              middleColor,
+              _easedInterval(elapsed, 0.0, 0.12),
+            ) ??
+            middleColor;
+      }
+      return Color.lerp(
+            middleColor,
+            end,
+            _easedInterval(elapsed, 0.12, 0.26),
+          ) ??
+          end;
     }
+    return Color.lerp(
+          start,
+          end,
+          _easedInterval(elapsed, 0.0, 0.24),
+        ) ??
+        end;
   }
 
-  static TweenSequence<double> _getOpenOpacityTween(
-    ContainerTransitionType transitionType,
-  ) {
-    switch (transitionType) {
-      case ContainerTransitionType.fade:
-        return TweenSequence<double>(<TweenSequenceItem<double>>[
-          TweenSequenceItem<double>(tween: ConstantTween<double>(0.0), weight: 1 / 5),
-          TweenSequenceItem<double>(tween: Tween<double>(begin: 0.0, end: 1.0), weight: 1 / 5),
-          TweenSequenceItem<double>(tween: ConstantTween<double>(1.0), weight: 3 / 5),
-        ]);
-      case ContainerTransitionType.fadeThrough:
-        return TweenSequence<double>(<TweenSequenceItem<double>>[
-          TweenSequenceItem<double>(tween: ConstantTween<double>(0.0), weight: 1 / 5),
-          TweenSequenceItem<double>(tween: Tween<double>(begin: 0.0, end: 1.0), weight: 4 / 5),
-        ]);
+  double _resolveClosedOpacity(double elapsed, {required bool reverse}) {
+    if (!reverse) {
+      // Konten sumber hilang cepat agar ikon/teks tile tidak ikut membesar.
+      return 1.0 - _easedInterval(elapsed, 0.0, 0.05);
     }
+    // Konten tujuan baru muncul saat container sudah mendekati ukuran asal.
+    return _easedInterval(elapsed, 0.34, 0.54);
+  }
+
+  double _resolveOpenOpacity(double elapsed, {required bool reverse}) {
+    if (!reverse) {
+      // Isi halaman sudah terbaca saat container masih mengembang.
+      return _easedInterval(elapsed, 0.05, 0.30);
+    }
+    // Konten halaman hilang di awal close agar tidak menyusut jadi mini form.
+    return 1.0 - _easedInterval(elapsed, 0.0, 0.18);
   }
 
   final Color closedColor;
@@ -566,9 +549,6 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
   final Tween<double> _elevationTween;
   final Animatable<List<BoxShadow>?> _shadowsTween;
   final ShapeBorderTween _shapeTween;
-  final TweenSequence<double> _closedOpacityTween;
-  final TweenSequence<double> _openOpacityTween;
-  final TweenSequence<Color?> _colorTween;
 
   static final TweenSequence<Color?> _scrimFadeInTween =
       TweenSequence<Color?>(<TweenSequenceItem<Color?>>[
@@ -752,6 +732,24 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
             );
           }
 
+          final bool isReverse =
+              animation.status == AnimationStatus.reverse;
+          final double elapsed = isReverse
+              ? 1.0 - animation.value.clamp(0.0, 1.0)
+              : animation.value.clamp(0.0, 1.0);
+          final double openOpacity = _resolveOpenOpacity(
+            elapsed,
+            reverse: isReverse,
+          );
+          final double closedOpacity = _resolveClosedOpacity(
+            elapsed,
+            reverse: isReverse,
+          );
+          final Color containerColor = _resolveColor(
+            elapsed,
+            reverse: isReverse,
+          );
+
           final Curve effectiveCurve = curve ?? Sprung.overDamped;
           final Animation<double> curvedAnimation = CurvedAnimation(
             parent: animation,
@@ -763,7 +761,7 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
           final Widget material = Material(
             clipBehavior: Clip.antiAlias,
             animationDuration: Duration.zero,
-            color: _colorTween.evaluate(animation),
+            color: containerColor,
             shape: _shapeTween.evaluate(curvedAnimation),
             elevation: _elevationTween.evaluate(curvedAnimation),
             child: Stack(
@@ -778,8 +776,8 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
                     height: _rectTween.begin!.height,
                     child: (hideableKey.currentState?.isInTree ?? false)
                         ? null
-                        : FadeTransition(
-                            opacity: _closedOpacityTween.animate(animation),
+                        : Opacity(
+                            opacity: closedOpacity,
                             child: Builder(
                               key: closedBuilderKey,
                               builder: (BuildContext context) {
@@ -799,8 +797,8 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
                   child: SizedBox(
                     width: _rectTween.end!.width,
                     height: _rectTween.end!.height,
-                    child: FadeTransition(
-                      opacity: _openOpacityTween.animate(animation),
+                    child: Opacity(
+                      opacity: openOpacity,
                       child: Builder(
                         key: _openBuilderKey,
                         builder: (BuildContext context) {

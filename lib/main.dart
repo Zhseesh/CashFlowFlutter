@@ -25,6 +25,7 @@ void main() async {
   if (wallets.isNotEmpty) {
     AppState.activeWallet.value = wallets.first;
   }
+  await repo.getCategories(forceRefresh: true);
 
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,

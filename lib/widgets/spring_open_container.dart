@@ -638,9 +638,13 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
         case AnimationStatus.dismissed:
           _toggleHideable(hide: false);
         case AnimationStatus.completed:
-          _toggleHideable(hide: true);
         case AnimationStatus.forward:
         case AnimationStatus.reverse:
+          // Keep the morph tree and the source placeholder stable at
+          // completion. Swapping the tree (and reparenting the closed/open
+          // children through their GlobalKeys) on the final frame causes a
+          // visible frame drop right as the morph lands, and again when the
+          // reverse animation starts.
           break;
       }
     });
@@ -789,24 +793,6 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
       child: AnimatedBuilder(
         animation: animation,
         builder: (BuildContext context, Widget? _) {
-          if (animation.isCompleted) {
-            final Widget material = Material(
-              color: openColor,
-              elevation: openShadows == null ? openElevation : 0.0,
-              shape: openShape,
-              child: _openChild,
-            );
-
-            return SizedBox.expand(
-              child: openShadows == null
-                  ? material
-                  : DecoratedBox(
-                      decoration: ShapeDecoration(shape: openShape, shadows: openShadows),
-                      child: material,
-                    ),
-            );
-          }
-
           final Animation<double> progress = _progressFor(animation);
 
           final Rect rect = _rectTween.evaluate(progress)!;

@@ -166,7 +166,35 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       _date = e.date;
       _existingAttachments = List.from(e.attachments);
     }
+    // Isi kategori langsung dari cache agar frame pertama sudah lengkap dan
+    // tidak ada setState tambahan di tengah animasi buka.
+    _applyCategories(_repo.cachedCategories(type: _type));
     _loadCategories();
+  }
+
+  void _applyCategories(List<Category> list) {
+    _categories = list;
+    if (list.isEmpty) {
+      _category = null;
+      return;
+    }
+    final preferredName = _category?.name ?? widget.editing?.categoryName;
+    _category = preferredName == null
+        ? list.first
+        : list.firstWhere(
+            (c) => c.name == preferredName,
+            orElse: () => list.first,
+          );
+  }
+
+  bool _sameCategories(List<Category> a, List<Category> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id || a[i].name != b[i].name || a[i].type != b[i].type) {
+        return false;
+      }
+    }
+    return true;
   }
 
   @override
@@ -227,18 +255,19 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   }
 
   Future<void> _loadCategories() async {
-    final list = await _repo.getCategories(type: _type);
-    if (!mounted) return;
+    final requestedType = _type;
+    final list = await _repo.getCategories(type: requestedType);
+    if (!mounted || requestedType != _type) return;
+    if (_sameCategories(list, _categories)) {
+      if (_category == null && list.isNotEmpty) {
+        setState(() => _applyCategories(list));
+      }
+      return;
+    }
     setState(() {
       _categories = list;
-      if (list.isEmpty) {
-        _category = null;
-      } else {
-        _category = list.firstWhere(
-          (c) => c.name == widget.editing?.categoryName,
-          orElse: () => list.first,
-        );
-      }
+      _category = null;
+      _applyCategories(list);
     });
   }
 
@@ -410,6 +439,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     setState(() {
                       _type = 'INCOME';
                       _category = null;
+                      _applyCategories(_repo.cachedCategories(type: _type));
                     });
                     _loadCategories();
                   },
@@ -430,6 +460,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     setState(() {
                       _type = 'EXPENSE';
                       _category = null;
+                      _applyCategories(_repo.cachedCategories(type: _type));
                     });
                     _loadCategories();
                   },

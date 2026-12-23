@@ -796,50 +796,76 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
           final Animation<double> progress = _progressFor(animation);
 
           final Rect rect = _rectTween.evaluate(progress)!;
+          final Color backgroundColor =
+              _colorTween.evaluate(progress) ?? closedColor;
+          final double openOpacity =
+              _openOpacityTween.evaluate(progress).clamp(0.0, 1.0);
+
+          // The open child is painted opaque from the first frame and faded in
+          // with a solid background-coloured overlay instead of a full-screen
+          // FadeTransition. An opacity layer on the whole destination screen
+          // forces a saveLayer and defers the first paint of the destination
+          // until the fade starts, which caused a single dropped frame at the
+          // start of both the open and close transitions.
           final Widget material = Material(
             clipBehavior: Clip.antiAlias,
             animationDuration: Duration.zero,
-            color: _colorTween.evaluate(progress),
+            color: backgroundColor,
             shape: _shapeTween.evaluate(progress),
             elevation: _elevationTween.evaluate(progress),
             child: Stack(
               fit: StackFit.passthrough,
               children: <Widget>[
-                // Closed child fading out.
-                FittedBox(
-                  fit: BoxFit.fitWidth,
-                  alignment: Alignment.topLeft,
-                  child: SizedBox(
-                    width: _rectTween.begin!.width,
-                    height: _rectTween.begin!.height,
-                    child: (hideableKey.currentState?.isInTree ?? false)
-                        ? null
-                        : FadeTransition(
-                            opacity: _closedOpacityTween.animate(progress),
-                            child: Builder(
-                              key: closedBuilderKey,
-                              builder: (BuildContext context) {
-                                // Rebuilt per frame on purpose: the source tile
-                                // can change while the route is closing (for
-                                // example after saving an edit) and the tile is
-                                // cheap compared to the open screen.
-                                return closedBuilder(context, () {});
-                              },
-                            ),
-                          ),
-                  ),
-                ),
-
-                // Open child fading in.
+                // Open child (always opaque, pre-painted before the fade).
                 FittedBox(
                   fit: BoxFit.fitWidth,
                   alignment: Alignment.topLeft,
                   child: SizedBox(
                     width: _rectTween.end!.width,
                     height: _rectTween.end!.height,
-                    child: FadeTransition(
-                      opacity: _openOpacityTween.animate(progress),
-                      child: RepaintBoundary(child: _openChild),
+                    child: RepaintBoundary(child: _openChild),
+                  ),
+                ),
+
+                // Fade the open child in by covering it with the container
+                // background colour. Drawing a translucent solid rect is a
+                // plain blend and does not allocate an offscreen layer.
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: backgroundColor.withValues(
+                        alpha: 1.0 - openOpacity,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Closed child fading out, painted above the fade overlay so
+                // the cross-fade keeps the source content visible. Ignore
+                // pointers because the open screen sits underneath and must
+                // remain interactive.
+                IgnorePointer(
+                  child: FittedBox(
+                    fit: BoxFit.fitWidth,
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: _rectTween.begin!.width,
+                      height: _rectTween.begin!.height,
+                      child: (hideableKey.currentState?.isInTree ?? false)
+                          ? null
+                          : FadeTransition(
+                              opacity: _closedOpacityTween.animate(progress),
+                              child: Builder(
+                                key: closedBuilderKey,
+                                builder: (BuildContext context) {
+                                  // Rebuilt per frame on purpose: the source
+                                  // tile can change while the route is closing
+                                  // (for example after saving an edit) and the
+                                  // tile is cheap compared to the open screen.
+                                  return closedBuilder(context, () {});
+                                },
+                              ),
+                            ),
                     ),
                   ),
                 ),

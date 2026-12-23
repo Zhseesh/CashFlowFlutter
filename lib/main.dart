@@ -35,8 +35,21 @@ void main() async {
   runApp(const CashFlowApp());
 }
 
+class _UnfocusOnPushObserver extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    // Android back yang menutup keyboard hanya menyembunyikan IME tanpa
+    // melepas fokus TextField. Tanpa unfocus, keyboard akan muncul lagi saat
+    // kembali dari layar yang dibuka setelahnya.
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+}
+
 class CashFlowApp extends StatelessWidget {
   const CashFlowApp({super.key});
+
+  static final NavigatorObserver _unfocusOnPushObserver =
+      _UnfocusOnPushObserver();
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +73,7 @@ class CashFlowApp extends StatelessWidget {
                 GlobalCupertinoLocalizations.delegate,
               ],
               supportedLocales: const [Locale('id'), Locale('en')],
+              navigatorObservers: [_unfocusOnPushObserver],
               home: const SplashGate(),
             );
           }

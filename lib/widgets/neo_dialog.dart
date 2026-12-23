@@ -1,31 +1,90 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import '../theme/neo_theme.dart';
 
 Future<T?> showNeoDialog<T>({
   required BuildContext context,
   required Widget child,
-}) {
-  return showDialog<T>(
+}) async {
+  final dismissed = Completer<void>();
+  final result = await showDialog<T>(
     context: context,
     builder: (ctx) {
       final ink = Neo.ink(ctx);
-      return Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Neo.paper(ctx),
-            borderRadius: BorderRadius.circular(NeoRadius.lg),
-            border: NeoBorders.xl(ink),
-            boxShadow: NeoShadows.xl(ink),
+      return _DialogDismissalTracker(
+        onDismissed: () {
+          if (!dismissed.isCompleted) dismissed.complete();
+        },
+        child: Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Neo.paper(ctx),
+              borderRadius: BorderRadius.circular(NeoRadius.lg),
+              border: NeoBorders.xl(ink),
+              boxShadow: NeoShadows.xl(ink),
+            ),
+            child: child,
           ),
-          child: child,
         ),
       );
     },
   );
+  // Wait until the dialog route has finished its reverse transition before
+  // handing the result to callers. Otherwise a caller that pops the route
+  // underneath (for example the transaction form) starts a second full-screen
+  // animation while the dialog is still fading out.
+  await dismissed.future;
+  return result;
+}
+
+class _DialogDismissalTracker extends StatefulWidget {
+  const _DialogDismissalTracker({
+    required this.onDismissed,
+    required this.child,
+  });
+
+  final VoidCallback onDismissed;
+  final Widget child;
+
+  @override
+  State<_DialogDismissalTracker> createState() =>
+      _DialogDismissalTrackerState();
+}
+
+class _DialogDismissalTrackerState extends State<_DialogDismissalTracker> {
+  ModalRoute<dynamic>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != _route) {
+      _route?.animation?.removeStatusListener(_handleStatus);
+      _route = route;
+      _route?.animation?.addStatusListener(_handleStatus);
+    }
+  }
+
+  void _handleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed) {
+      widget.onDismissed();
+    }
+  }
+
+  @override
+  void dispose() {
+    _route?.animation?.removeStatusListener(_handleStatus);
+    widget.onDismissed();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class NeoDialogTitle extends StatelessWidget {

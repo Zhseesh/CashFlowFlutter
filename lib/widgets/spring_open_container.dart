@@ -477,7 +477,7 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
     required this.middleColor,
     required double closedElevation,
     required this.openElevation,
-    required ShapeBorder closedShape,
+    required this.closedShape,
     required this.openShape,
     required this.closedBuilder,
     required this.openBuilder,
@@ -576,6 +576,7 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
   final Color openColor;
   final Color middleColor;
   final double openElevation;
+  final ShapeBorder closedShape;
   final ShapeBorder openShape;
   final CloseContainerBuilder closedBuilder;
   final OpenContainerBuilder<T> openBuilder;
@@ -617,6 +618,17 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
   // the bounds of the enclosing [Navigator].
   final RectTween _rectTween = RectTween();
 
+  // On the reverse transition the destination screen is frozen into a single
+  // texture so the raster thread only scales one image per frame instead of
+  // replaying the whole form every frame. Snapshotting is disabled while the
+  // route is open so the form stays live and interactive.
+  final SnapshotController _snapshotController = SnapshotController();
+
+  // The source tile rarely changes while the container animates. Cache the
+  // built subtree so it is not rebuilt and re-laid out on every frame; it is
+  // refreshed once at pop time in case the open screen edited the transaction.
+  Widget? _closedChild;
+
   static Animatable<List<BoxShadow>?> _getShadowsTween(
     List<BoxShadow>? begin,
     List<BoxShadow>? end,
@@ -637,15 +649,13 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
       switch (status) {
         case AnimationStatus.dismissed:
           _toggleHideable(hide: false);
+        case AnimationStatus.reverse:
+          // Freeze the open screen once it starts shrinking back to the tile.
+          _snapshotController.allowSnapshotting = true;
         case AnimationStatus.completed:
         case AnimationStatus.forward:
-        case AnimationStatus.reverse:
-          // Keep the morph tree and the source placeholder stable at
-          // completion. Swapping the tree (and reparenting the closed/open
-          // children through their GlobalKeys) on the final frame causes a
-          // visible frame drop right as the morph lands, and again when the
-          // reverse animation starts.
-          break;
+          // Keep the destination live while opening and while settled.
+          _snapshotController.allowSnapshotting = false;
       }
     });
 
@@ -654,6 +664,7 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
 
   @override
   bool didPop(T? result) {
+    _closedChild = null;
     _takeMeasurements(navigatorContext: subtreeContext!, delayForSourceRoute: true);
     return super.didPop(result);
   }
@@ -662,6 +673,8 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
   void dispose() {
     _progress?.dispose();
     _progress = null;
+    _snapshotController.dispose();
+    _closedChild = null;
     if (hideableKey.currentState?.isVisible == false) {
       // This route may be disposed without dismissing its animation if it is
       // removed by the navigator.
@@ -788,6 +801,18 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
+    final RoundedRectangleBorder? closedRounded =
+        closedShape is RoundedRectangleBorder
+            ? closedShape as RoundedRectangleBorder
+            : null;
+    final RoundedRectangleBorder? openRounded =
+        openShape is RoundedRectangleBorder
+            ? openShape as RoundedRectangleBorder
+            : null;
+    final bool useRoundedPath = closedRounded != null && openRounded != null;
+    final BorderSide closedSide = closedRounded?.side ?? BorderSide.none;
+    final BorderSide openSide = openRounded?.side ?? BorderSide.none;
+
     return Align(
       alignment: Alignment.topLeft,
       child: AnimatedBuilder(
@@ -796,62 +821,146 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
           final Animation<double> progress = _progressFor(animation);
 
           final Rect rect = _rectTween.evaluate(progress)!;
-          final Widget material = Material(
-            clipBehavior: Clip.antiAlias,
-            animationDuration: Duration.zero,
-            color: _colorTween.evaluate(progress),
-            shape: _shapeTween.evaluate(progress),
-            elevation: _elevationTween.evaluate(progress),
-            child: Stack(
-              fit: StackFit.passthrough,
-              children: <Widget>[
-                // Closed child fading out.
-                FittedBox(
+          final Color backgroundColor =
+              _colorTween.evaluate(progress) ?? closedColor;
+          final double openOpacity =
+              _openOpacityTween.evaluate(progress).clamp(0.0, 1.0);
+          final double closedOpacity =
+              _closedOpacityTween.evaluate(progress).clamp(0.0, 1.0);
+
+          final Widget openChild = SnapshotWidget(
+            controller: _snapshotController,
+            mode: SnapshotMode.permissive,
+            autoresize: true,
+            child: RepaintBoundary(child: _openChild),
+          );
+
+          final Widget closedChild = (hideableKey.currentState?.isInTree ?? false)
+              ? const SizedBox.shrink()
+              : ColorFiltered(
+                  colorFilter: ColorFilter.mode(
+                    Colors.white.withValues(alpha: closedOpacity),
+                    BlendMode.modulate,
+                  ),
+                  child: _closedChild ??= RepaintBoundary(
+                    child: Builder(
+                      key: closedBuilderKey,
+                      builder: (BuildContext closedContext) {
+                        return closedBuilder(closedContext, () {});
+                      },
+                    ),
+                  ),
+                );
+
+          // The open child is painted opaque from the first frame and faded in
+          // with a solid background-coloured overlay instead of a full-screen
+          // FadeTransition. An opacity layer on the whole destination screen
+          // forces a saveLayer and defers the first paint of the destination
+          // until the fade starts, which caused a single dropped frame at the
+          // start of both the open and close transitions.
+          final Widget stack = Stack(
+            fit: StackFit.passthrough,
+            children: <Widget>[
+              // Open child (always opaque, pre-painted before the fade).
+              FittedBox(
+                fit: BoxFit.fitWidth,
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: _rectTween.end!.width,
+                  height: _rectTween.end!.height,
+                  child: openChild,
+                ),
+              ),
+
+              // Fade the open child in by covering it with the container
+              // background colour. Drawing a translucent solid rect is a
+              // plain blend and does not allocate an offscreen layer.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ColoredBox(
+                    color: backgroundColor.withValues(
+                      alpha: 1.0 - openOpacity,
+                    ),
+                  ),
+                ),
+              ),
+
+              // Closed child fading out, painted above the fade overlay so
+              // the cross-fade keeps the source content visible. Ignore
+              // pointers because the open screen sits underneath and must
+              // remain interactive.
+              IgnorePointer(
+                child: FittedBox(
                   fit: BoxFit.fitWidth,
                   alignment: Alignment.topLeft,
                   child: SizedBox(
                     width: _rectTween.begin!.width,
                     height: _rectTween.begin!.height,
-                    child: (hideableKey.currentState?.isInTree ?? false)
-                        ? null
-                        : FadeTransition(
-                            opacity: _closedOpacityTween.animate(progress),
-                            child: Builder(
-                              key: closedBuilderKey,
-                              builder: (BuildContext context) {
-                                // Rebuilt per frame on purpose: the source tile
-                                // can change while the route is closing (for
-                                // example after saving an edit) and the tile is
-                                // cheap compared to the open screen.
-                                return closedBuilder(context, () {});
-                              },
-                            ),
-                          ),
+                    child: closedChild,
                   ),
                 ),
-
-                // Open child fading in.
-                FittedBox(
-                  fit: BoxFit.fitWidth,
-                  alignment: Alignment.topLeft,
-                  child: SizedBox(
-                    width: _rectTween.end!.width,
-                    height: _rectTween.end!.height,
-                    child: FadeTransition(
-                      opacity: _openOpacityTween.animate(progress),
-                      child: RepaintBoundary(child: _openChild),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           );
 
           final List<BoxShadow>? currentShadows = _shadowsTween.evaluate(progress);
 
+          BorderRadius? roundedRadius;
+          final Widget material;
+          if (useRoundedPath) {
+            final double t = progress.value;
+            roundedRadius = BorderRadiusGeometry.lerp(
+              closedRounded.borderRadius,
+              openRounded.borderRadius,
+              t,
+            )!.resolve(Directionality.of(context));
+            final BorderSide side = BorderSide.lerp(closedSide, openSide, t);
+            Widget content = ClipRRect(
+              borderRadius: roundedRadius,
+              clipBehavior: Clip.antiAlias,
+              child: ColoredBox(color: backgroundColor, child: stack),
+            );
+            if (side.style == BorderStyle.solid && side.width > 0) {
+              content = DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  borderRadius: roundedRadius,
+                  border: Border.fromBorderSide(side),
+                ),
+                child: content,
+              );
+            }
+            material = content;
+          } else {
+            material = Material(
+              clipBehavior: Clip.antiAlias,
+              animationDuration: Duration.zero,
+              color: backgroundColor,
+              shape: _shapeTween.evaluate(progress),
+              elevation: _elevationTween.evaluate(progress),
+              child: stack,
+            );
+          }
+
+          Widget framedMaterial = material;
+          if (currentShadows != null) {
+            framedMaterial = DecoratedBox(
+              decoration: useRoundedPath
+                  ? BoxDecoration(
+                      borderRadius: roundedRadius,
+                      boxShadow: currentShadows,
+                    )
+                  : ShapeDecoration(
+                      shape: _shapeTween.evaluate(progress)!,
+                      shadows: currentShadows,
+                    ),
+              child: material,
+            );
+          }
+
           return SizedBox.expand(
-            child: Container(
-              color: _scrimFadeInTween.evaluate(progress),
+            child: ColoredBox(
+              color: _scrimFadeInTween.evaluate(progress) ?? Colors.transparent,
               child: Align(
                 alignment: Alignment.topLeft,
                 child: Transform.translate(
@@ -859,15 +968,7 @@ class _SpringOpenContainerRoute<T> extends ModalRoute<T> {
                   child: SizedBox(
                     width: rect.width,
                     height: rect.height,
-                    child: currentShadows == null
-                        ? material
-                        : DecoratedBox(
-                            decoration: ShapeDecoration(
-                              shape: _shapeTween.evaluate(progress)!,
-                              shadows: currentShadows,
-                            ),
-                            child: material,
-                          ),
+                    child: framedMaterial,
                   ),
                 ),
               ),

@@ -104,6 +104,7 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: NeoNavbar(
         currentIndex: _index,
         onTap: (i) => setState(() {
+          FocusManager.instance.primaryFocus?.unfocus();
           _index = i;
           if (i == 0) _fabVisible = true;
         }),

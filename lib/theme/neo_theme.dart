@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// ============================================
@@ -210,6 +211,12 @@ ThemeData buildNeoTheme({required Brightness brightness}) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      systemOverlayStyle: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+        systemNavigationBarContrastEnforced: false,
+      ),
       shape: Border(bottom: BorderSide(color: ink, width: 4)),
       titleTextStyle: NeoText.display(20, color: ink),
       iconTheme: IconThemeData(color: ink),

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/neo_theme.dart';
@@ -103,8 +104,8 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    final markHeight = _markWidth * _NativeLogoPainter.designH /
-        _NativeLogoPainter.designW;
+    final markHeight =
+        _markWidth * _NativeLogoPainter.designH / _NativeLogoPainter.designW;
 
     // Badan dompet = 476 x 323 dari area 540 x 456. Skala akhir dihitung
     // supaya sisi terpendek badan dompet melebihi diagonal layar.
@@ -114,58 +115,65 @@ class _SplashScreenState extends State<SplashScreen>
     );
     final maxScale = screenDiag / bodyMinPx * 1.2;
 
-    return Scaffold(
-      backgroundColor: _amber,
-      body: Center(
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_build, _word, _zoom, _fade]),
-          builder: (context, _) {
-            final zoomT = Curves.easeInCubic.transform(_zoom.value);
-            final scale = 1 + (maxScale - 1) * zoomT;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
+      ),
+      child: Scaffold(
+        backgroundColor: _amber,
+        body: Center(
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_build, _word, _zoom, _fade]),
+            builder: (context, _) {
+              final zoomT = Curves.easeInCubic.transform(_zoom.value);
+              final scale = 1 + (maxScale - 1) * zoomT;
 
-            // Wordmark menutup lagi di awal zoom supaya dompet kembali
-            // ke tengah layar.
-            final wordT = Curves.easeOutCubic.transform(_word.value) *
-                (1 - (_zoom.value * 4).clamp(0.0, 1.0));
-            final contentOpacity =
-                1 - Curves.easeIn.transform(_fade.value);
+              // Wordmark menutup lagi di awal zoom supaya dompet kembali
+              // ke tengah layar.
+              final wordT =
+                  Curves.easeOutCubic.transform(_word.value) *
+                  (1 - (_zoom.value * 4).clamp(0.0, 1.0));
+              final contentOpacity = 1 - Curves.easeIn.transform(_fade.value);
 
-            return Opacity(
-              opacity: contentOpacity,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Transform.scale(
-                    scale: scale,
-                    alignment: _NativeLogoPainter.bodyAlignment,
-                    child: SizedBox(
-                      width: _markWidth,
-                      height: markHeight,
-                      child: CustomPaint(
-                        painter: _NativeLogoPainter(progress: _build.value),
+              return Opacity(
+                opacity: contentOpacity,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Transform.scale(
+                      scale: scale,
+                      alignment: _NativeLogoPainter.bodyAlignment,
+                      child: SizedBox(
+                        width: _markWidth,
+                        height: markHeight,
+                        child: CustomPaint(
+                          painter: _NativeLogoPainter(progress: _build.value),
+                        ),
                       ),
                     ),
-                  ),
-                  ClipRect(
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      heightFactor: wordT,
-                      child: Opacity(
-                        opacity: wordT,
-                        child: Transform.translate(
-                          offset: Offset(0, 18 * (1 - wordT)),
-                          child: const Padding(
-                            padding: EdgeInsets.only(top: 22),
-                            child: _Wordmark(),
+                    ClipRect(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        heightFactor: wordT,
+                        child: Opacity(
+                          opacity: wordT,
+                          child: Transform.translate(
+                            offset: Offset(0, 18 * (1 - wordT)),
+                            child: const Padding(
+                              padding: EdgeInsets.only(top: 22),
+                              child: _Wordmark(),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -182,17 +190,18 @@ class _Wordmark extends StatelessWidget {
       children: [
         Text(
           'Cash Flow',
-          style: NeoText.display(36, color: _ink).copyWith(
-            letterSpacing: -0.8,
-            height: 1,
-          ),
+          style: NeoText.display(
+            36,
+            color: _ink,
+          ).copyWith(letterSpacing: -0.8, height: 1),
         ),
         const SizedBox(height: 8),
         Text(
           'Pengelola Keuangan',
-          style: NeoText.label(12, color: const Color(0xB32B1D00)).copyWith(
-            letterSpacing: 2,
-          ),
+          style: NeoText.label(
+            12,
+            color: const Color(0xB32B1D00),
+          ).copyWith(letterSpacing: 2),
         ),
       ],
     );
@@ -228,7 +237,10 @@ class _NativeLogoPainter extends CustomPainter {
     for (final m in src.computeMetrics()) {
       var d = 0.0;
       while (d < m.length) {
-        out.addPath(m.extractPath(d, math.min(d + dash, m.length)), Offset.zero);
+        out.addPath(
+          m.extractPath(d, math.min(d + dash, m.length)),
+          Offset.zero,
+        );
         d += dash + gap;
       }
     }
